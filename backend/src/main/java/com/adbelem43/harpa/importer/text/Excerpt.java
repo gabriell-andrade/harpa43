@@ -177,6 +177,24 @@ public record Excerpt(String text, int start, int end, int occurrence) {
         return out;
     }
 
+    /**
+     * Posição da {@code n}-ésima ocorrência (de 1) de {@code text} na linha, contando sem sobreposição da esquerda
+     * para a direita (a mesma conta de {@link Excerpt#occurrence()}), ou -1 se não existe.
+     */
+    public static int indexOfOccurrence(String line, String text, int n) {
+        if (text == null || text.isEmpty() || n < 1) {
+            return -1;
+        }
+        int index = line.indexOf(text);
+        for (int count = 1; index >= 0; count++) {
+            if (count == n) {
+                return index;
+            }
+            index = line.indexOf(text, index + text.length());
+        }
+        return -1;
+    }
+
     private static int occurrenceOf(String line, String text, int position) {
         int count = 0;
         int index = line.indexOf(text);

@@ -1,5 +1,8 @@
 package com.adbelem43.harpa.importer.normalize;
 
+import com.adbelem43.harpa.importer.correction.CorrectionApplier;
+import com.adbelem43.harpa.importer.correction.CorrectionOutcome;
+import com.adbelem43.harpa.importer.correction.Corrections;
 import com.adbelem43.harpa.importer.normalize.AuthorshipExtractor.AuthorshipKind;
 import com.adbelem43.harpa.importer.source.SourceGroup;
 import com.adbelem43.harpa.importer.source.SourceHymn;
@@ -9,13 +12,20 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-/** Orquestra as funções puras para um hino: limpeza, autoria, ajuste, título, validação, suspeitos, expansão. */
+/**
+ * Orquestra as funções puras para um hino: limpeza, autoria, ajuste, título, validação, suspeitos antes, correções,
+ * suspeitos depois, expansão.
+ */
 public final class HymnNormalizer {
 
     private HymnNormalizer() {
     }
 
     public static NormalizationResult normalize(SourceHymn source) {
+        return normalize(source, Corrections.empty());
+    }
+
+    public static NormalizationResult normalize(SourceHymn source, Corrections corrections) {
         List<Note> notes = new ArrayList<>();
 
         // 1. limpeza das linhas; blocos que ficam vazios são descartados
@@ -56,11 +66,31 @@ public final class HymnNormalizer {
             return new Rejection(source.number(), rejection.get());
         }
 
-        // 6. suspeitos (antes da expansão) e 7. expansão
+        // 6. suspeitos de antes das correções
+        List<Suspect> suspectsBefore = SuspectDetector.detect(source.number(), groups);
+
+        // 7. correções (DT-01): com o coro ainda como grupo único, valem para todas as cópias
+        Corrections forHymn = corrections.forHymn(source.number());
+        var textResult = CorrectionApplier.applyText(groups, forHymn.corrections());
+        var titleResult = CorrectionApplier.applyTitle(title.title(), forHymn.titles());
+        groups = textResult.groups();
+        List<CorrectionOutcome> applied = new ArrayList<>();
+        List<CorrectionOutcome> ineffective = new ArrayList<>();
+        for (CorrectionOutcome outcome : concat(titleResult.outcomes(), textResult.outcomes())) {
+            (outcome.applied() ? applied : ineffective).add(outcome);
+        }
+
+        // 8. suspeitos que restaram e 9. expansão
         List<Suspect> suspects = SuspectDetector.detect(source.number(), groups);
-        Hymn hymn = new Hymn(source.number(), title.title(), ChorusExpander.expand(groups));
+        Hymn hymn = new Hymn(source.number(), titleResult.title(), ChorusExpander.expand(groups));
         return new NormalizedHymn(hymn, source.title(), title.doubts(), authorship.kind(), removedAuthor,
-                notes, suspects);
+                notes, suspects, suspectsBefore, applied, ineffective);
+    }
+
+    private static List<CorrectionOutcome> concat(List<CorrectionOutcome> a, List<CorrectionOutcome> b) {
+        List<CorrectionOutcome> out = new ArrayList<>(a);
+        out.addAll(b);
+        return out;
     }
 
     private static String lastLine(List<SourceGroup> groups) {

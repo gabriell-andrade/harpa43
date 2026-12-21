@@ -12,6 +12,21 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class ChorusExpanderTests {
 
+    @org.junit.jupiter.api.Test
+    void expandWithOriginApontaCadaCopiaDoCoroParaOMesmoGrupo() {
+        var groups = List.of(
+                new SourceGroup(SourceGroupKind.VERSE, 1, List.of("a")),
+                new SourceGroup(SourceGroupKind.CHORUS, null, List.of("c")),
+                new SourceGroup(SourceGroupKind.VERSE, 2, List.of("b")),
+                new SourceGroup(SourceGroupKind.VERSE, 3, List.of("d")),
+                new SourceGroup(SourceGroupKind.VERSE, 4, List.of("e")));
+        var expanded = ChorusExpander.expandWithOrigin(groups);
+        assertThat(expanded.blocks()).hasSize(8);
+        assertThat(expanded.origins()).containsExactly(0, 1, 2, 1, 3, 1, 4, 1);
+        assertThat(ChorusExpander.expand(groups)).isEqualTo(expanded.blocks());
+    }
+
+
     private static SourceGroup v(int n) {
         return new SourceGroup(SourceGroupKind.VERSE, n, List.of("estrofe " + n));
     }
