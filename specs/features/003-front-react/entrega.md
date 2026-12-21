@@ -1,6 +1,6 @@
 # Entrega — Feature 003: Front React/TypeScript (projeção para telão)
 
-**Status:** Entregue na `dev`, aguardando teste do Gerente (Portão 3)
+**Status:** Aprovada pelo Gerente (Portão 3), após o ajuste T09 (mensagem de erro centralizada)
 
 ## O que mudou
 - A tela de projeção agora é um app React 19 + TypeScript (Vite) em `frontend/`, em **http://localhost:5143**, com proxy para a API (8043). A aparência e o comportamento de telão foram mantidos: fundo preto, título como primeiro slide, blocos em sequência, contador `X/N`, barra inferior quase invisível, Espaço e setas.

@@ -3,6 +3,8 @@
 Todos os agentes leem este arquivo antes de começar; o po atualiza no fim de cada feature.
 
 ## Geral
+- Pendências: ao fechar uma feature e antes de abrir a próxima, o po confere o `git status` e `specs/pendencias.md`, aciona o devops para commitar tudo que ficou solto (caminhos explícitos) e registra em `specs/pendencias.md` todo item adiado. Todos os agentes leem `specs/pendencias.md` antes de começar. (pedido do Gerente na feature 003)
+- Detalhe de layout que o jsdom não mede (mensagem que aparece e some, fonte, tela cheia) deve estar escrito na spec como regra explícita ("não desloca nenhum controle") e entrar no roteiro visual do Portão 3; na 003 a mensagem de erro empurrava o campo e o botão e só o Gerente viu. (feature 003)
 - No Windows, agentes rodam os scripts de ambiente pelo PowerShell (`powershell -Command ".\dev"`): `cmd.exe /c dev.cmd` trava no shell dos agentes. (feature 001)
 
 ## po

@@ -5,6 +5,7 @@ App para o operador projetar a letra dos hinos da Harpa Cristã nas TVs da igrej
 - Constituição (stack, arquitetura, princípios): [specs/00-constituicao.md](specs/00-constituicao.md)
 - Visão do produto: [specs/01-visao-produto.md](specs/01-visao-produto.md)
 - Lições aprendidas: [specs/licoes.md](specs/licoes.md)
+- Pendências e itens adiados (todos leem antes de começar; o po confere ao fechar cada feature): [specs/pendencias.md](specs/pendencias.md)
 - Features: `specs/features/NNN-nome/` (`spec.md`, `plan.md`, `tasks.md`)
 
 O projeto usa a **squad SDD** descrita nas instruções globais do Gerente.
