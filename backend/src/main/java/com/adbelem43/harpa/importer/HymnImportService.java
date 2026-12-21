@@ -3,6 +3,8 @@ package com.adbelem43.harpa.importer;
 import com.adbelem43.harpa.importer.ImportReport.IgnoredHymn;
 import com.adbelem43.harpa.importer.ImportReport.UpdatedHymn;
 import com.adbelem43.harpa.importer.normalize.HymnNormalizer;
+import com.adbelem43.harpa.importer.normalize.HymnValidator;
+import com.adbelem43.harpa.importer.text.Excerpt;
 import com.adbelem43.harpa.importer.normalize.NormalizedHymn;
 import com.adbelem43.harpa.importer.normalize.Rejection;
 import com.adbelem43.harpa.importer.source.HymnSourceReader;
@@ -36,13 +38,15 @@ import java.util.TreeSet;
 /**
  * Importa hinos de uma fonte: lê e normaliza tudo antes de abrir a transação (DT-03); grava só hinos novos ou
  * alterados, tudo em uma única transação (DT-05). Falhas esperadas voltam como relatório com {@code success=false}.
+ *
+ * <p>A transação é programática ({@link TransactionTemplate}) e não {@code @Transactional}: tudo que lê, valida e
+ * normaliza roda antes de abrir a transação, que só envolve a gravação (feature 006, DT-11). O intervalo válido de
+ * números (1 a 640) vem só de {@link HymnValidator}.
  */
 @Service
 public class HymnImportService {
 
     private static final Logger log = LoggerFactory.getLogger(HymnImportService.class);
-    private static final int FIRST_NUMBER = 1;
-    private static final int LAST_NUMBER = 640;
 
     private final HymnRepository hymnRepository;
     private final HymnWriteRepository writeRepository;
@@ -128,7 +132,7 @@ public class HymnImportService {
         }
 
         List<Integer> missing = new ArrayList<>();
-        for (int n = FIRST_NUMBER; n <= LAST_NUMBER; n++) {
+        for (int n = HymnValidator.MIN_NUMBER; n <= HymnValidator.MAX_NUMBER; n++) {
             if (!importedNumbers.contains(n)) {
                 missing.add(n);
             }
@@ -157,9 +161,20 @@ public class HymnImportService {
         for (int i = 0; i < common; i++) {
             HymnBlock b = before.blocks().get(i);
             HymnBlock a = after.blocks().get(i);
-            if (b.type() == a.type() && !b.lines().equals(a.lines())) {
-                diffs.add("bloco " + (i + 1) + ": \"" + String.join(" / ", b.lines()) + "\" -> \""
-                        + String.join(" / ", a.lines()) + "\"");
+            if (b.type() != a.type() || b.lines().equals(a.lines())) {
+                continue;
+            }
+            if (b.lines().size() != a.lines().size()) {
+                diffs.add("bloco " + (i + 1) + ": " + b.lines().size() + " linhas -> " + a.lines().size()
+                        + " linhas");
+                continue;
+            }
+            for (int j = 0; j < b.lines().size(); j++) {
+                Excerpt.Difference diff = Excerpt.difference(b.lines().get(j), a.lines().get(j));
+                if (diff != null) {
+                    diffs.add("bloco " + (i + 1) + ", linha " + (j + 1) + ": «" + diff.before().text() + "» → «"
+                            + diff.after().text() + "»");
+                }
             }
         }
         return diffs;

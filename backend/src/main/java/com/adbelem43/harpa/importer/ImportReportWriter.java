@@ -3,10 +3,12 @@ package com.adbelem43.harpa.importer;
 import com.adbelem43.harpa.importer.ImportReport.IgnoredHymn;
 import com.adbelem43.harpa.importer.ImportReport.UpdatedHymn;
 import com.adbelem43.harpa.importer.normalize.AuthorshipExtractor.AuthorshipKind;
+import com.adbelem43.harpa.importer.normalize.HymnValidator;
 import com.adbelem43.harpa.importer.normalize.Note;
 import com.adbelem43.harpa.importer.normalize.NormalizedHymn;
 import com.adbelem43.harpa.importer.normalize.Suspect;
 import com.adbelem43.harpa.importer.normalize.SuspectRule;
+import com.adbelem43.harpa.importer.text.Excerpt;
 import com.adbelem43.harpa.model.BlockType;
 import com.adbelem43.harpa.model.HymnBlock;
 
@@ -16,10 +18,17 @@ import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
-/** Monta o relatório em Markdown (função pura: relatório entra, texto sai). */
+/**
+ * Monta o relatório em Markdown (função pura: relatório entra, texto sai). Nenhuma seção mostra linha inteira de
+ * hino: só trechos curtos ({@link Excerpt}).
+ */
 public final class ImportReportWriter {
+
+    private static final Pattern TRAILING_QUOTES = Pattern.compile("[\"'\u201C\u201D\u2018\u2019]+$");
 
     private static final String NONE = "- nenhum\n";
 
@@ -30,11 +39,11 @@ public final class ImportReportWriter {
         StringBuilder sb = new StringBuilder();
         header(sb, r);
         if (!r.success()) {
-            ignored(sb, r, 3);
+            ignored(sb, r);
             return sb.toString();
         }
         summary(sb, r);
-        ignored(sb, r, 3);
+        ignored(sb, r);
         updated(sb, r);
         doubtfulTitles(sb, r);
         authorship(sb, r);
@@ -77,7 +86,8 @@ public final class ImportReportWriter {
         sb.append("- Atualizados: ").append(r.updated().size()).append('\n');
         sb.append("- Sem mudança: ").append(r.unchanged()).append('\n');
         sb.append("- Ignorados: ").append(r.ignored().size()).append('\n');
-        sb.append("- Números de 1 a 640 que não vieram: ").append(r.missingFromSource().size()).append('\n');
+        sb.append("- Números de ").append(HymnValidator.MIN_NUMBER).append(" a ").append(HymnValidator.MAX_NUMBER)
+                .append(" que não vieram: ").append(r.missingFromSource().size()).append('\n');
         sb.append("- Hinos do banco que não vieram na fonte (mantidos): ").append(r.keptOutsideSource().size())
                 .append('\n');
         sb.append("- Total em hymn: ").append(r.totalHymns()).append('\n');
@@ -88,7 +98,7 @@ public final class ImportReportWriter {
                 .append(r.keptOutsideSource().size()).append(")\n\n");
     }
 
-    private static void ignored(StringBuilder sb, ImportReport r, int level) {
+    private static void ignored(StringBuilder sb, ImportReport r) {
         sb.append("## Ignorados\n\n");
         if (r.ignored().isEmpty()) {
             sb.append(NONE);
@@ -150,7 +160,7 @@ public final class ImportReportWriter {
         for (NormalizedHymn n : glued) {
             String detail = n.notes().stream().filter(note -> note.type().equals("AUTORIA_GLUED"))
                     .map(Note::detail).findFirst().orElse("");
-            sb.append("- Hino ").append(n.hymn().number()).append(": ").append(detail).append('\n');
+            sb.append("- Hino ").append(n.hymn().number()).append(": ").append(gluedExcerpt(detail)).append('\n');
         }
         sb.append("\n### Demais\n\n");
         boolean any = false;
@@ -165,6 +175,16 @@ public final class ImportReportWriter {
             sb.append(NONE);
         }
         sb.append('\n');
+    }
+
+    /** Detalhe "linha antes => linha depois" vira só o trecho que mudou: «antes» → «depois». */
+    private static String gluedExcerpt(String detail) {
+        int arrow = detail.indexOf(" => ");
+        if (arrow < 0) {
+            return "(sem detalhe)";
+        }
+        Excerpt.Difference diff = Excerpt.difference(detail.substring(0, arrow), detail.substring(arrow + 4));
+        return diff == null ? "(sem mudança)" : "«" + diff.before().text() + "» → «" + diff.after().text() + "»";
     }
 
     private static int count(Map<AuthorshipKind, List<NormalizedHymn>> map, AuthorshipKind kind) {
@@ -190,7 +210,8 @@ public final class ImportReportWriter {
             for (Note note : n.notes()) {
                 if (note.type().equals("FUSAO_CORO")) {
                     any = true;
-                    sb.append("- ").append(n.hymn().number()).append(": ").append(note.detail()).append('\n');
+                    sb.append("- ").append(n.hymn().number()).append(": ").append(note.detail())
+                            .append(" linha(s) fundida(s) ao coro\n");
                 }
             }
         }
@@ -227,7 +248,7 @@ public final class ImportReportWriter {
             for (Note note : n.notes()) {
                 counts.merge(note.type(), 1L, Long::sum);
                 if (note.type().equals("ASPAS_SOLTAS")) {
-                    quotes.add("- " + n.hymn().number() + ": " + note.detail());
+                    quotes.add("- " + n.hymn().number() + ": " + quoteExcerpt(note.detail()));
                 }
             }
         }
@@ -240,6 +261,15 @@ public final class ImportReportWriter {
             quotes.forEach(q -> sb.append(q).append('\n'));
         }
         sb.append('\n');
+    }
+
+    /** Aspas soltas no fim da linha: só o trecho em volta delas. */
+    private static String quoteExcerpt(String line) {
+        Matcher m = TRAILING_QUOTES.matcher(line);
+        if (!m.find()) {
+            return "«" + Excerpt.text(line, 0, 0) + "»";
+        }
+        return "«" + Excerpt.text(line, m.start(), m.end()) + "»";
     }
 
     private static void suspects(StringBuilder sb, ImportReport r) {
@@ -258,7 +288,7 @@ public final class ImportReportWriter {
             sb.append("### ").append(entry.getKey()).append(" (").append(entry.getValue().size()).append(")\n\n");
             sb.append(entry.getValue().stream()
                     .map(s -> "- hino " + s.number() + ", bloco " + (s.groupIndex() + 1) + ", linha "
-                            + (s.lineIndex() + 1) + ": " + s.line())
+                            + (s.lineIndex() + 1) + ": «" + Excerpt.text(s.line(), s.start(), s.end()) + "»")
                     .collect(Collectors.joining("\n")));
             sb.append("\n\n");
         }

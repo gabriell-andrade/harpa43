@@ -7,8 +7,10 @@ import java.util.List;
 
 /**
  * Hino pronto para gravar, com tudo que o relatório precisa.
- * Notas: BR, TAG, ASPAS_SOLTAS (limpeza), BLOCO_VAZIO, FUSAO_CORO, AUTORIA_OWN_LINE/GLUED/OWN_GROUP (detail = texto removido;
- * AUTORIA_GLUED traz "linha antes => linha depois") e TITULO.
+ * Notas (tipo: detalhe): BR, TAG, ASPAS_SOLTAS (limpeza; o detalhe é a linha ou o pedaço original),
+ * BLOCO_VAZIO (tipo e número do grupo), FUSAO_CORO (quantidade de linhas fundidas ao coro) e
+ * AUTORIA_OWN_LINE/OWN_GROUP (detalhe = texto removido) e AUTORIA_GLUED ("linha antes => linha depois").
+ * O relatório nunca imprime o detalhe cru de uma linha: usa trechos curtos.
  */
 public record NormalizedHymn(Hymn hymn, String originalTitle, List<String> titleDoubts,
                              AuthorshipKind authorshipKind, String author,
