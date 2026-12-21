@@ -1,0 +1,179 @@
+package com.adbelem43.harpa.importer;
+
+import com.adbelem43.harpa.importer.ImportReport.IgnoredHymn;
+import com.adbelem43.harpa.importer.ImportReport.UpdatedHymn;
+import com.adbelem43.harpa.importer.normalize.HymnNormalizer;
+import com.adbelem43.harpa.importer.normalize.NormalizedHymn;
+import com.adbelem43.harpa.importer.normalize.Rejection;
+import com.adbelem43.harpa.importer.source.HymnSourceReader;
+import com.adbelem43.harpa.importer.source.SourceHymn;
+import com.adbelem43.harpa.importer.source.SourceReadException;
+import com.adbelem43.harpa.model.Hymn;
+import com.adbelem43.harpa.model.HymnBlock;
+import com.adbelem43.harpa.repository.HymnRepository;
+import com.adbelem43.harpa.repository.HymnWriteRepository;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.HexFormat;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.TreeSet;
+
+/**
+ * Importa hinos de uma fonte: lê e normaliza tudo antes de abrir a transação (DT-03); grava só hinos novos ou
+ * alterados, tudo em uma única transação (DT-05). Falhas esperadas voltam como relatório com {@code success=false}.
+ */
+@Service
+public class HymnImportService {
+
+    private static final Logger log = LoggerFactory.getLogger(HymnImportService.class);
+    private static final int FIRST_NUMBER = 1;
+    private static final int LAST_NUMBER = 640;
+
+    private final HymnRepository hymnRepository;
+    private final HymnWriteRepository writeRepository;
+    private final TransactionTemplate transactionTemplate;
+
+    public HymnImportService(HymnRepository hymnRepository, HymnWriteRepository writeRepository,
+                             PlatformTransactionManager transactionManager) {
+        this.hymnRepository = hymnRepository;
+        this.writeRepository = writeRepository;
+        this.transactionTemplate = new TransactionTemplate(transactionManager);
+    }
+
+    public ImportReport importFile(Path file, HymnSourceReader reader) {
+        OffsetDateTime now = OffsetDateTime.now();
+        String fileName = String.valueOf(file);
+        long size = 0;
+        String sha256 = "";
+        try {
+            if (file != null && Files.isRegularFile(file)) {
+                byte[] bytes = Files.readAllBytes(file);
+                size = bytes.length;
+                sha256 = HexFormat.of().withUpperCase().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
+            }
+        } catch (IOException | NoSuchAlgorithmException e) {
+            return ImportReport.failure(now, fileName, 0, "", "não foi possível ler o arquivo: " + e.getMessage(),
+                    0, List.of());
+        }
+
+        List<SourceHymn> sourceHymns;
+        try {
+            sourceHymns = reader.read(file);
+        } catch (SourceReadException e) {
+            log.error("Falha ao ler a fonte", e);
+            return ImportReport.failure(now, fileName, size, sha256, e.getMessage(), 0, List.of());
+        }
+
+        List<IgnoredHymn> ignored = new ArrayList<>();
+        List<NormalizedHymn> valid = new ArrayList<>();
+        Set<Integer> seen = new HashSet<>();
+        for (SourceHymn source : sourceHymns) {
+            if (source.number() != null && !seen.add(source.number())) {
+                ignored.add(new IgnoredHymn(source.number(), "número repetido no arquivo (vale a primeira ocorrência)"));
+                continue;
+            }
+            switch (HymnNormalizer.normalize(source)) {
+                case NormalizedHymn normalized -> valid.add(normalized);
+                case Rejection rejection -> ignored.add(new IgnoredHymn(rejection.number(), rejection.reason()));
+            }
+        }
+
+        try {
+            final long fileSize = size;
+            final String fileHash = sha256;
+            return transactionTemplate.execute(status ->
+                    persist(now, fileName, fileSize, fileHash, sourceHymns.size(), valid, ignored));
+        } catch (RuntimeException e) {
+            log.error("Falha ao gravar; nada foi gravado", e);
+            String reason = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+            return ImportReport.failure(now, fileName, size, sha256, reason, sourceHymns.size(), ignored);
+        }
+    }
+
+    private ImportReport persist(OffsetDateTime now, String fileName, long size, String sha256, int read,
+                                 List<NormalizedHymn> valid, List<IgnoredHymn> ignored) {
+        List<Integer> created = new ArrayList<>();
+        List<UpdatedHymn> updated = new ArrayList<>();
+        int unchanged = 0;
+        Set<Integer> importedNumbers = new TreeSet<>();
+
+        for (NormalizedHymn normalized : valid) {
+            Hymn hymn = normalized.hymn();
+            importedNumbers.add(hymn.number());
+            Optional<Hymn> current = hymnRepository.findByNumber(hymn.number());
+            if (current.isEmpty()) {
+                writeRepository.save(hymn);
+                created.add(hymn.number());
+            } else if (current.get().equals(hymn)) {
+                unchanged++;
+            } else {
+                updated.add(new UpdatedHymn(hymn.number(), describeDifferences(current.get(), hymn)));
+                writeRepository.save(hymn);
+            }
+        }
+
+        List<Integer> missing = new ArrayList<>();
+        for (int n = FIRST_NUMBER; n <= LAST_NUMBER; n++) {
+            if (!importedNumbers.contains(n)) {
+                missing.add(n);
+            }
+        }
+        List<Integer> kept = writeRepository.findAllNumbers().stream()
+                .filter(n -> !importedNumbers.contains(n))
+                .toList();
+
+        return new ImportReport(now, fileName, size, sha256, true, null, read, valid.size(), created, updated,
+                unchanged, ignored, missing, kept, writeRepository.countHymns(), writeRepository.countBlocks(),
+                valid);
+    }
+
+    static List<String> describeDifferences(Hymn before, Hymn after) {
+        List<String> diffs = new ArrayList<>();
+        if (!before.title().equals(after.title())) {
+            diffs.add("título: \"" + before.title() + "\" -> \"" + after.title() + "\"");
+        }
+        String shapeBefore = shape(before);
+        String shapeAfter = shape(after);
+        if (!shapeBefore.equals(shapeAfter)) {
+            diffs.add("blocos: " + before.blocks().size() + " (" + shapeBefore + ") -> " + after.blocks().size()
+                    + " (" + shapeAfter + ")");
+        }
+        int common = Math.min(before.blocks().size(), after.blocks().size());
+        for (int i = 0; i < common; i++) {
+            HymnBlock b = before.blocks().get(i);
+            HymnBlock a = after.blocks().get(i);
+            if (b.type() == a.type() && !b.lines().equals(a.lines())) {
+                diffs.add("bloco " + (i + 1) + ": \"" + String.join(" / ", b.lines()) + "\" -> \""
+                        + String.join(" / ", a.lines()) + "\"");
+            }
+        }
+        return diffs;
+    }
+
+    /** Ex.: "V4 C4 V4 C4" (tipo + número de linhas de cada bloco). */
+    static String shape(Hymn hymn) {
+        StringBuilder sb = new StringBuilder();
+        for (HymnBlock block : hymn.blocks()) {
+            if (!sb.isEmpty()) {
+                sb.append(' ');
+            }
+            sb.append(block.type().name().charAt(0)).append(block.lines().size());
+        }
+        return sb.toString();
+    }
+}
