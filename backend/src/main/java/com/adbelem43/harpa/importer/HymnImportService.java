@@ -1,7 +1,12 @@
 package com.adbelem43.harpa.importer;
 
 import com.adbelem43.harpa.importer.ImportReport.IgnoredHymn;
+import com.adbelem43.harpa.importer.ImportReport.CorrectionsInfo;
 import com.adbelem43.harpa.importer.ImportReport.UpdatedHymn;
+import com.adbelem43.harpa.importer.correction.CorrectionOutcome;
+import com.adbelem43.harpa.importer.correction.Corrections;
+import com.adbelem43.harpa.importer.correction.CorrectionsFile;
+import com.adbelem43.harpa.importer.correction.CorrectionsFileException;
 import com.adbelem43.harpa.importer.normalize.HymnNormalizer;
 import com.adbelem43.harpa.importer.normalize.HymnValidator;
 import com.adbelem43.harpa.importer.text.Excerpt;
@@ -59,7 +64,16 @@ public class HymnImportService {
         this.transactionTemplate = new TransactionTemplate(transactionManager);
     }
 
+    /** Importa sem correções. */
     public ImportReport importFile(Path file, HymnSourceReader reader) {
+        return importFile(file, reader, null);
+    }
+
+    /**
+     * Importa aplicando o arquivo de correções ({@code correctionsFile} nulo = nenhum configurado; configurado mas
+     * ausente = importa sem correções e o relatório avisa; malformado = falha sem gravar nada).
+     */
+    public ImportReport importFile(Path file, HymnSourceReader reader, Path correctionsFile) {
         OffsetDateTime now = OffsetDateTime.now();
         String fileName = String.valueOf(file);
         long size = 0;
@@ -83,6 +97,23 @@ public class HymnImportService {
             return ImportReport.failure(now, fileName, size, sha256, e.getMessage(), 0, List.of());
         }
 
+        // correções: lidas e validadas ANTES de abrir a transação; malformado = falha sem gravar nada
+        Corrections corrections = Corrections.empty();
+        CorrectionsInfo correctionsInfo = CorrectionsInfo.none();
+        if (correctionsFile != null) {
+            try {
+                boolean found = Files.isRegularFile(correctionsFile);
+                correctionsInfo = new CorrectionsInfo(String.valueOf(correctionsFile), found);
+                if (found) {
+                    corrections = CorrectionsFile.read(correctionsFile);
+                }
+            } catch (CorrectionsFileException e) {
+                log.error("Arquivo de correções inválido", e);
+                return ImportReport.failure(now, fileName, size, sha256, e.getMessage(), sourceHymns.size(),
+                        List.of());
+            }
+        }
+
         List<IgnoredHymn> ignored = new ArrayList<>();
         List<NormalizedHymn> valid = new ArrayList<>();
         Set<Integer> seen = new HashSet<>();
@@ -91,17 +122,19 @@ public class HymnImportService {
                 ignored.add(new IgnoredHymn(source.number(), "número repetido no arquivo (vale a primeira ocorrência)"));
                 continue;
             }
-            switch (HymnNormalizer.normalize(source)) {
+            switch (HymnNormalizer.normalize(source, corrections)) {
                 case NormalizedHymn normalized -> valid.add(normalized);
                 case Rejection rejection -> ignored.add(new IgnoredHymn(rejection.number(), rejection.reason()));
             }
         }
+        List<CorrectionOutcome> unmatched = unmatched(corrections, valid);
 
         try {
             final long fileSize = size;
             final String fileHash = sha256;
+            final CorrectionsInfo info = correctionsInfo;
             return transactionTemplate.execute(status ->
-                    persist(now, fileName, fileSize, fileHash, sourceHymns.size(), valid, ignored));
+                    persist(now, fileName, fileSize, fileHash, sourceHymns.size(), valid, ignored, info, unmatched));
         } catch (RuntimeException e) {
             log.error("Falha ao gravar; nada foi gravado", e);
             String reason = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
@@ -109,8 +142,27 @@ public class HymnImportService {
         }
     }
 
+    /** Correções de hinos que não foram importados (ausentes ou rejeitados): sem efeito, com o motivo. */
+    private static List<CorrectionOutcome> unmatched(Corrections corrections, List<NormalizedHymn> valid) {
+        Set<Integer> numbers = new HashSet<>();
+        valid.forEach(n -> numbers.add(n.hymn().number()));
+        List<CorrectionOutcome> out = new ArrayList<>();
+        for (var t : corrections.titles()) {
+            if (!numbers.contains(t.hymn())) {
+                out.add(CorrectionOutcome.of(CorrectionOutcome.Status.NO_EFFECT, "hino não importado", t));
+            }
+        }
+        for (var c : corrections.corrections()) {
+            if (!numbers.contains(c.hymn())) {
+                out.add(CorrectionOutcome.of(CorrectionOutcome.Status.NO_EFFECT, "hino não importado", c));
+            }
+        }
+        return out;
+    }
+
     private ImportReport persist(OffsetDateTime now, String fileName, long size, String sha256, int read,
-                                 List<NormalizedHymn> valid, List<IgnoredHymn> ignored) {
+                                 List<NormalizedHymn> valid, List<IgnoredHymn> ignored, CorrectionsInfo info,
+                                 List<CorrectionOutcome> unmatched) {
         List<Integer> created = new ArrayList<>();
         List<UpdatedHymn> updated = new ArrayList<>();
         int unchanged = 0;
@@ -143,7 +195,7 @@ public class HymnImportService {
 
         return new ImportReport(now, fileName, size, sha256, true, null, read, valid.size(), created, updated,
                 unchanged, ignored, missing, kept, writeRepository.countHymns(), writeRepository.countBlocks(),
-                valid);
+                valid, info, unmatched);
     }
 
     static List<String> describeDifferences(Hymn before, Hymn after) {

@@ -3,6 +3,7 @@ package com.adbelem43.harpa.importer;
 import com.adbelem43.harpa.importer.ImportReport.IgnoredHymn;
 import com.adbelem43.harpa.importer.ImportReport.UpdatedHymn;
 import com.adbelem43.harpa.importer.normalize.AuthorshipExtractor.AuthorshipKind;
+import com.adbelem43.harpa.importer.correction.CorrectionOutcome;
 import com.adbelem43.harpa.importer.normalize.HymnValidator;
 import com.adbelem43.harpa.importer.normalize.Note;
 import com.adbelem43.harpa.importer.normalize.NormalizedHymn;
@@ -45,12 +46,99 @@ public final class ImportReportWriter {
         summary(sb, r);
         ignored(sb, r);
         updated(sb, r);
+        corrections(sb, r);
         doubtfulTitles(sb, r);
         authorship(sb, r);
         adjustedStructure(sb, r);
         cleaning(sb, r);
         suspects(sb, r);
+        suspectsBeforeAfter(sb, r);
         return sb.toString();
+    }
+
+    private static List<CorrectionOutcome> allOutcomes(ImportReport r, boolean applied) {
+        List<CorrectionOutcome> out = new ArrayList<>();
+        for (NormalizedHymn n : r.normalized()) {
+            out.addAll(applied ? n.appliedCorrections() : n.ineffectiveCorrections());
+        }
+        if (!applied) {
+            out.addAll(r.unmatchedCorrections());
+        }
+        return out;
+    }
+
+    /** Texto curto de uma correção: posição e trechos (nunca a linha inteira). */
+    private static String describe(CorrectionOutcome o) {
+        if (o.isTitle()) {
+            var t = o.title();
+            return "hino " + t.hymn() + ", título: «" + t.from() + "» → «" + t.to() + "»";
+        }
+        var c = o.text();
+        // numa correção inválida o trecho pode ser a linha inteira: mostra só o começo
+        String from = o.status() == CorrectionOutcome.Status.INVALID ? Excerpt.text(c.from(), 0, c.from().length())
+                : clip(c.from());
+        return "hino " + c.hymn() + ", bloco " + c.block() + ", linha " + c.line() + ": «" + from + "» → «"
+                + clip(c.to()) + "»";
+    }
+
+    private static String clip(String s) {
+        return s.length() <= Excerpt.MAX_CHARS ? s : s.substring(0, Excerpt.MAX_CHARS) + "…";
+    }
+
+    private static void corrections(StringBuilder sb, ImportReport r) {
+        sb.append("## Correções\n\n");
+        var info = r.correctionsInfo();
+        if (info.file() == null) {
+            sb.append("- Nenhum arquivo de correções configurado\n\n");
+            return;
+        }
+        if (!info.found()) {
+            sb.append("- AVISO: arquivo de correções não encontrado (").append(info.file())
+                    .append("); importado sem correções\n\n");
+            return;
+        }
+        List<CorrectionOutcome> applied = allOutcomes(r, true);
+        List<CorrectionOutcome> notApplied = allOutcomes(r, false);
+        long titles = applied.stream().filter(CorrectionOutcome::isTitle).count();
+        sb.append("- Arquivo: ").append(info.file()).append('\n');
+        sb.append("- Aplicadas: ").append(applied.size()).append(" (títulos: ").append(titles).append(")\n");
+        sb.append("- Sem efeito: ").append(countStatus(notApplied, CorrectionOutcome.Status.NO_EFFECT)
+                + countStatus(notApplied, CorrectionOutcome.Status.AMBIGUOUS)).append('\n');
+        sb.append("- Inválidas: ").append(countStatus(notApplied, CorrectionOutcome.Status.INVALID)).append("\n\n");
+        sb.append("### Aplicadas\n\n");
+        if (applied.isEmpty()) {
+            sb.append(NONE);
+        }
+        applied.forEach(o -> sb.append("- ").append(describe(o)).append('\n'));
+        sb.append("\n### Sem efeito ou inválidas (não aplicadas)\n\n");
+        if (notApplied.isEmpty()) {
+            sb.append(NONE);
+        }
+        notApplied.forEach(o -> sb.append("- ").append(describe(o)).append(" — ")
+                .append(o.status() == CorrectionOutcome.Status.INVALID ? "inválida: " : "sem efeito: ")
+                .append(o.reason()).append('\n'));
+        sb.append('\n');
+    }
+
+    private static long countStatus(List<CorrectionOutcome> list, CorrectionOutcome.Status status) {
+        return list.stream().filter(o -> o.status() == status).count();
+    }
+
+    private static void suspectsBeforeAfter(StringBuilder sb, ImportReport r) {
+        sb.append("## Linhas suspeitas: antes e depois\n\n");
+        Map<SuspectRule, long[]> counts = new EnumMap<>(SuspectRule.class);
+        for (NormalizedHymn n : r.normalized()) {
+            n.suspectsBefore().forEach(s -> counts.computeIfAbsent(s.rule(), k -> new long[2])[0]++);
+            n.suspects().forEach(s -> counts.computeIfAbsent(s.rule(), k -> new long[2])[1]++);
+        }
+        if (counts.isEmpty()) {
+            sb.append(NONE).append('\n');
+            return;
+        }
+        sb.append("| Categoria | Antes | Depois |\n|---|---|---|\n");
+        counts.forEach((rule, c) -> sb.append("| ").append(rule).append(" | ").append(c[0]).append(" | ")
+                .append(c[1]).append(" |\n"));
+        sb.append('\n');
     }
 
     /** Linhas do resumo (seções 1 e 2), usadas também no terminal. */
@@ -92,10 +180,26 @@ public final class ImportReportWriter {
                 .append('\n');
         sb.append("- Total em hymn: ").append(r.totalHymns()).append('\n');
         sb.append("- Total em hymn_block: ").append(r.totalBlocks()).append('\n');
+        sb.append("- ").append(correctionsSummaryLine(r)).append('\n');
         sb.append("- Conta: total no banco (").append(r.totalHymns()).append(") = novos (")
                 .append(r.created().size()).append(") + atualizados (").append(r.updated().size())
                 .append(") + sem mudança (").append(r.unchanged()).append(") + mantidos fora da fonte (")
                 .append(r.keptOutsideSource().size()).append(")\n\n");
+    }
+
+    /** Ex.: "Correções aplicadas: 3 (títulos: 1); sem efeito: 2" (também no terminal). */
+    static String correctionsSummaryLine(ImportReport r) {
+        var info = r.correctionsInfo();
+        if (info.file() == null) {
+            return "Correções: nenhum arquivo configurado";
+        }
+        if (!info.found()) {
+            return "Correções: arquivo não encontrado (" + info.file() + "); importado sem correções";
+        }
+        List<CorrectionOutcome> applied = allOutcomes(r, true);
+        long titles = applied.stream().filter(CorrectionOutcome::isTitle).count();
+        return "Correções aplicadas: " + applied.size() + " (títulos: " + titles + "); sem efeito: "
+                + allOutcomes(r, false).size();
     }
 
     private static void ignored(StringBuilder sb, ImportReport r) {
@@ -129,9 +233,10 @@ public final class ImportReportWriter {
         for (NormalizedHymn n : r.normalized()) {
             if (!n.titleDoubts().isEmpty()) {
                 any = true;
+                boolean resolved = n.appliedCorrections().stream().anyMatch(CorrectionOutcome::isTitle);
                 sb.append("- ").append(n.hymn().number()).append(": \"").append(n.originalTitle()).append("\" -> \"")
                         .append(n.hymn().title()).append("\" (").append(String.join("; ", n.titleDoubts()))
-                        .append(")\n");
+                        .append(resolved ? "; resolvido por correção de título" : "").append(")\n");
             }
         }
         if (!any) {

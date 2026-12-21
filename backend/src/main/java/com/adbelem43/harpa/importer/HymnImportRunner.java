@@ -1,5 +1,6 @@
 package com.adbelem43.harpa.importer;
 
+import com.adbelem43.harpa.importer.report.ReportHistory;
 import com.adbelem43.harpa.importer.source.AdoniasV3Reader;
 
 import org.slf4j.Logger;
@@ -13,6 +14,7 @@ import org.springframework.stereotype.Component;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDateTime;
 
 /**
  * Roda a importação e encerra o processo. Só existe com o perfil {@code import}.
@@ -57,12 +59,21 @@ public class HymnImportRunner implements ApplicationRunner {
             return EXIT_MISSING_PARAMETER;
         }
         try {
-            ImportReport report = service.importFile(Path.of(properties.file()), new AdoniasV3Reader());
+            Path corrections = isBlank(properties.corrections()) ? null : Path.of(properties.corrections());
+            ImportReport report = service.importFile(Path.of(properties.file()), new AdoniasV3Reader(), corrections);
             Path reportPath = Path.of(properties.report());
-            if (reportPath.toAbsolutePath().getParent() != null) {
-                Files.createDirectories(reportPath.toAbsolutePath().getParent());
+            String content = ImportReportWriter.render(report);
+            if (isBlank(properties.reportDir())) {
+                if (reportPath.toAbsolutePath().getParent() != null) {
+                    Files.createDirectories(reportPath.toAbsolutePath().getParent());
+                }
+                Files.writeString(reportPath, content);
+            } else {
+                var saved = ReportHistory.save(content, Path.of(properties.reportDir()).resolve("importacao"),
+                        "importacao", reportPath, report.hadChanges(), !report.success(), LocalDateTime.now());
+                System.out.println("Histórico: " + saved.message()
+                        + (saved.fixedUpdated() ? "; relatório fixo atualizado" : "; relatório fixo mantido"));
             }
-            Files.writeString(reportPath, ImportReportWriter.render(report));
 
             System.out.println(ImportReportWriter.summary(report));
             if (report.success()) {

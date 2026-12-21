@@ -1,0 +1,16 @@
+{
+  "versao": 1,
+  "titulos": [
+    { "hino": 10, "de": "Guia-me P'ra Sempre, Senhor", "para": "Guia-me Pelo Caminho", "motivo": "TITULO_DUVIDOSO", "lote": "T-1" },
+    { "hino": 1, "de": "Titulo Que Nao Bate", "para": "Qualquer", "lote": "T-1" }
+  ],
+  "correcoes": [
+    { "hino": 7, "bloco": 2, "linha": 1, "de": "coro linha a", "para": "coro corrigido a", "motivo": "TESTE", "lote": "T-1" },
+    { "hino": 9, "bloco": 1, "linha": 5, "de": "fimE", "para": "fim E", "motivo": "PALAVRA_COLADA", "lote": "T-1" },
+    { "hino": 3, "bloco": 5, "linha": 1, "de": "Segundo", "para": "Terceiro", "lote": "T-1" },
+    { "hino": 1, "bloco": 1, "linha": 1, "de": "inexistente", "para": "x", "lote": "T-1" },
+    { "hino": 4, "bloco": 1, "linha": 1, "de": "Coro que abre o hino", "para": "x", "lote": "T-1" },
+    { "hino": 500, "bloco": 1, "linha": 1, "de": "a", "para": "b", "lote": "T-1" }
+  ],
+  "aceitos": []
+}

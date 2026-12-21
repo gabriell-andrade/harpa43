@@ -148,6 +148,106 @@ class HymnImportIntegrationTests {
 				.contains("nada foi gravado");
 	}
 
+	private static final Path CORRECTIONS = DIR.resolve("correcoes-ficticias.json");
+
+	@Test
+	void importsWithCorrections() {
+		ImportReport report = service.importFile(FICTITIOUS, reader, CORRECTIONS);
+
+		assertThat(report.success()).isTrue();
+		// texto e título corrigidos no banco
+		assertThat(hymnRepository.findByNumber(10).orElseThrow().title()).isEqualTo("Guia-me Pelo Caminho");
+		assertThat(hymnRepository.findByNumber(9).orElseThrow().blocks().get(0).lines().get(4))
+				.isEqualTo("fim E colada");
+		// coro do hino 7 corrigido nas 4 cópias; os outros blocos intactos
+		Hymn seven = hymnRepository.findByNumber(7).orElseThrow();
+		var choruses = seven.blocks().stream().filter(b -> b.type() == BlockType.CHORUS).toList();
+		assertThat(choruses).hasSize(4);
+		assertThat(choruses).allSatisfy(b -> assertThat(b.lines()).containsExactly("Sete coro corrigido a",
+				"Sete coro linha b"));
+		assertThat(seven.blocks().get(0).lines()).containsExactly("Sete um linha a", "Sete um linha b");
+		// hino com dois coros: corrigir o segundo não mexe no primeiro
+		var three = hymnRepository.findByNumber(3).orElseThrow().blocks().stream()
+				.filter(b -> b.type() == BlockType.CHORUS).map(b -> b.lines().get(0)).distinct().toList();
+		assertThat(three).containsExactly("Primeiro coro ficticio", "Terceiro coro ficticio");
+
+		// aplicadas, sem efeito e inválidas no relatório
+		String md = ImportReportWriter.render(report);
+		assertThat(md).contains("## Correções").contains("- Aplicadas: 4 (títulos: 1)")
+				.contains("- Sem efeito: 3").contains("- Inválidas: 1")
+				.contains("hino 1, bloco 1, linha 1: «inexistente» → «x» — sem efeito")
+				.contains("hino 1, título: «Titulo Que Nao Bate» → «Qualquer» — sem efeito")
+				.contains("hino 500, bloco 1, linha 1: «a» → «b» — sem efeito: hino não importado")
+				.contains("inválida: o trecho a trocar é a linha inteira")
+				.doesNotContain("Coro que abre o hino");
+		assertThat(ImportReportWriter.summary(report)).contains("Correções aplicadas: 4 (títulos: 1); sem efeito: 4");
+		assertThat(md).contains("## Linhas suspeitas: antes e depois").contains("| PALAVRA_COLADA | 1 | 0 |");
+		assertThat(md).contains("resolvido por correção de título");
+	}
+
+	@Test
+	void reimportWithCorrectionsKeepsThemAndChangesNothing() {
+		ImportReport first = service.importFile(FICTITIOUS, reader, CORRECTIONS);
+		long hymns = count("select count(*) from hymn");
+		long blocks = count("select count(*) from hymn_block");
+
+		ImportReport second = service.importFile(FICTITIOUS, reader, CORRECTIONS);
+
+		assertThat(first.success()).isTrue();
+		assertThat(second.success()).isTrue();
+		assertThat(second.created()).isEmpty();
+		assertThat(second.updated()).isEmpty();
+		assertThat(second.unchanged()).isEqualTo(10);
+		assertThat(count("select count(*) from hymn")).isEqualTo(hymns);
+		assertThat(count("select count(*) from hymn_block")).isEqualTo(blocks);
+		assertThat(hymnRepository.findByNumber(10).orElseThrow().title()).isEqualTo("Guia-me Pelo Caminho");
+		assertThat(ImportReportWriter.render(second)).contains("- Atualizados: 0");
+	}
+
+	@Test
+	void importingCorrectionsOverAnImportedBaseReportsOnlyShortExcerpts() {
+		service.importFile(FICTITIOUS, reader);
+		ImportReport report = service.importFile(FICTITIOUS, reader, CORRECTIONS);
+
+		assertThat(report.updated()).extracting(ImportReport.UpdatedHymn::number).containsExactly(3, 7, 9, 10);
+		String md = ImportReportWriter.render(report);
+		assertThat(md).contains("bloco 2, linha 1: «coro linha a» → «coro corrigido a»");
+		assertThat(md).doesNotContain("Sete coro linha a / Sete coro linha b");
+	}
+
+	@Test
+	void missingCorrectionsFileImportsWithoutThemAndWarns() {
+		ImportReport report = service.importFile(FICTITIOUS, reader, DIR.resolve("nao-existe-correcoes.json"));
+
+		assertThat(report.success()).isTrue();
+		assertThat(hymnRepository.findByNumber(10).orElseThrow().title()).isEqualTo("Guia-me P'ra Sempre, Senhor");
+		assertThat(ImportReportWriter.render(report)).contains("AVISO: arquivo de correções não encontrado");
+	}
+
+	@Test
+	void malformedCorrectionsFailBeforeWritingAnything() {
+		ImportReport report = service.importFile(FICTITIOUS, reader, DIR.resolve("correcoes-malformado.json"));
+
+		assertThat(report.success()).isFalse();
+		assertThat(report.failureReason()).contains("malformado").contains("\"para\"");
+		assertThat(count("select count(*) from hymn")).isEqualTo(2);
+		assertThat(count("select count(*) from hymn_block")).isEqualTo(16);
+		assertThat(hymnRepository.findByNumber(7)).contains(HymnFixtures.hymn7());
+	}
+
+	@Test
+	void failureDuringWritingWithCorrectionsRollsBackEverything() {
+		doCallRealMethod().doCallRealMethod().doThrow(new IllegalStateException("falha simulada"))
+				.when(writeRepository).save(any());
+
+		ImportReport report = service.importFile(FICTITIOUS, reader, CORRECTIONS);
+
+		assertThat(report.success()).isFalse();
+		assertThat(count("select count(*) from hymn")).isEqualTo(2);
+		assertThat(count("select count(*) from hymn_block")).isEqualTo(16);
+		assertThat(hymnRepository.findByNumber(7)).contains(HymnFixtures.hymn7());
+	}
+
 	@Test
 	void invalidJsonFailsBeforeTouchingTheDatabase() {
 		ImportReport report = service.importFile(DIR.resolve("hinos-json-invalido.json"), reader);
