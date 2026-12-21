@@ -35,6 +35,12 @@ export function ControlBar({ onSearch, loading, message, isFullscreen, onToggleF
         ⛶
       </button>
 
+      <div className="message-area">
+        <span className="message" role="status" aria-live="polite">
+          {message}
+        </span>
+      </div>
+
       <form className="search" onSubmit={submit}>
         <input
           type="text"
@@ -47,9 +53,6 @@ export function ControlBar({ onSearch, loading, message, isFullscreen, onToggleF
         <button type="submit" disabled={loading}>
           Buscar
         </button>
-        <span className="message" role="status" aria-live="polite">
-          {message}
-        </span>
       </form>
     </div>
   )

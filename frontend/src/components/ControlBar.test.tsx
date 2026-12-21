@@ -23,6 +23,20 @@ describe('ControlBar', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Hino não encontrado.')
   })
 
+  it('a mensagem fica num contêiner próprio, fora do formulário, com ou sem texto', () => {
+    const { container, rerender } = render(<ControlBar {...base} onSearch={vi.fn()} />)
+    const area = container.querySelector('.message-area')
+    const form = container.querySelector('form')
+    expect(area).not.toBeNull()
+    expect(form).not.toBeNull()
+    expect(area).toContainElement(screen.getByRole('status'))
+    expect(form).not.toContainElement(screen.getByRole('status'))
+
+    rerender(<ControlBar {...base} message="Hino não encontrado." onSearch={vi.fn()} />)
+    expect(container.querySelector('.message-area')).toContainElement(screen.getByRole('status'))
+    expect(container.querySelector('form')).not.toContainElement(screen.getByRole('status'))
+  })
+
   it('o botão de tela cheia tem nome acessível conforme o estado', () => {
     const { rerender } = render(<ControlBar {...base} onSearch={vi.fn()} />)
     expect(screen.getByRole('button', { name: 'Entrar em tela cheia' })).toBeInTheDocument()

@@ -87,8 +87,24 @@ body {
     gap: 10px;
 }
 
+.message-area {
+    flex: 1;
+    min-width: 0;
+    margin: 0 20px;
+    text-align: center;
+}
+
 .message {
+    display: block;
     font-size: 14px;
+    min-height: 1.2em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.search {
+    flex-shrink: 0;
 }
 
 input {
