@@ -1,0 +1,73 @@
+[
+  {"n": 1, "title": "LOUVOR AO REI", "groups": [
+    {"type": "v", "num": 1, "lines": ["Primeira linha do louvor", "Segunda linha do louvor", "Terceira linha do louvor", "Quarta linha do louvor"]},
+    {"type": "c", "num": null, "lines": ["Coro do louvor um", "Coro do louvor dois"]},
+    {"type": "v", "num": 2, "lines": ["Segunda estrofe linha um", "Segunda estrofe linha dois", "Segunda estrofe linha tres", "A.B.C."]}
+  ]},
+  {"n": 2, "title": "CANTO SEM CORO", "groups": [
+    {"type": "v", "num": 1, "lines": ["Cantai sem coro agora", "Cantai sem coro sempre"]},
+    {"type": "v", "num": 2, "lines": ["Fim do canto sem coro. J.Ab."]}
+  ]},
+  {"n": 3, "title": "DOIS COROS FICTICIOS", "groups": [
+    {"type": "v", "num": 1, "lines": ["Estrofe um do hino de dois coros"]},
+    {"type": "c", "num": null, "lines": ["Primeiro coro ficticio"]},
+    {"type": "v", "num": 2, "lines": ["Estrofe dois do hino de dois coros"]},
+    {"type": "v", "num": 3, "lines": ["Estrofe tres do hino de dois coros"]},
+    {"type": "c", "num": null, "lines": ["Segundo coro ficticio"]},
+    {"type": "v", "num": 4, "lines": ["Estrofe quatro do hino de dois coros"]},
+    {"type": "v", "num": null, "lines": ["A.B."]}
+  ]},
+  {"n": 4, "title": "CORO NO INICIO", "groups": [
+    {"type": "c", "num": null, "lines": ["Coro que abre o hino"]},
+    {"type": "v", "num": 1, "lines": ["Estrofe um depois do coro"]},
+    {"type": "v", "num": 2, "lines": ["Estrofe dois depois do coro"]}
+  ]},
+  {"n": 5, "title": "LIMPEZA DE LINHAS", "groups": [
+    {"type": "v", "num": 1, "lines": ["Linha com quebra<br>no meio", "  Linha   com   espacos  ", "", "Linha final solta \"'"]},
+    {"type": "v", "num": 2, "lines": ["<i>Linha em italico</i>", "Linha com &amp; comercial"]}
+  ]},
+  {"n": 6, "title": "CORO COM LINHA SOLTA", "groups": [
+    {"type": "v", "num": 1, "lines": ["Estrofe um da fusao"]},
+    {"type": "c", "num": null, "lines": ["Coro parte um"]},
+    {"type": "v", "num": null, "lines": ["Linha solta do coro"]},
+    {"type": "c", "num": null, "lines": ["Coro parte dois"]},
+    {"type": "v", "num": 2, "lines": ["Estrofe dois da fusao"]}
+  ]},
+  {"n": 7, "title": "CRISTO FICTICIO, SIM!", "groups": [
+    {"type": "v", "num": 1, "lines": ["Sete um linha a", "Sete um linha b"]},
+    {"type": "c", "num": null, "lines": ["Sete coro linha a", "Sete coro linha b"]},
+    {"type": "v", "num": 2, "lines": ["Sete dois linha a", "Sete dois linha b"]},
+    {"type": "v", "num": 3, "lines": ["Sete tres linha a", "Sete tres linha b"]},
+    {"type": "v", "num": 4, "lines": ["Sete quatro linha a", "Sete quatro linha b", "M.N.O."]}
+  ]},
+  {"n": 8, "title": "O AUTOR DA LETRA", "groups": [
+    {"type": "v", "num": 1, "lines": ["O Autor da vida venceu", "e a morte foi vencida"]},
+    {"type": "v", "num": 2, "lines": ["Louvai ao Autor da luz", "Ó."]}
+  ]},
+  {"n": 9, "title": "LINHAS SUSPEITAS", "groups": [
+    {"type": "v", "num": 1, "lines": ["louvai p ra o Rei", ", linha com virgula", "palavra!colada aqui", "Disse: \"abre e nao fecha", "fimE colada", "linha com 3 digitos"]},
+    {"type": "v", "num": 2, "lines": ["Bloco longo linha", "Bloco longo linha", "Bloco longo linha", "Bloco longo linha", "Bloco longo linha", "Bloco longo linha", "Bloco longo linha", "Bloco longo linha", "Bloco longo linha", "Bloco longo linha", "Bloco longo linha", "Bloco longo linha", "Bloco longo linha"]}
+  ]},
+  {"n": 10, "title": "GUIA-ME P'RA SEMPRE, SENHOR", "groups": [
+    {"type": "v", "num": 1, "lines": ["Guia-me pelo caminho"]}
+  ]},
+  {"n": 11, "title": "   ", "groups": [
+    {"type": "v", "num": 1, "lines": ["Hino sem titulo"]}
+  ]},
+  {"n": 12, "title": "SO CORO", "groups": [
+    {"type": "c", "num": null, "lines": ["Apenas um coro"]}
+  ]},
+  {"n": 13, "title": "TIPO DESCONHECIDO", "groups": [
+    {"type": "x", "num": 1, "lines": ["Grupo de tipo estranho"]},
+    {"type": "v", "num": 2, "lines": ["Estrofe normal"]}
+  ]},
+  {"n": 0, "title": "NUMERO ZERO", "groups": [
+    {"type": "v", "num": 1, "lines": ["Numero zero"]}
+  ]},
+  {"n": 641, "title": "NUMERO ALEM DO LIMITE", "groups": [
+    {"type": "v", "num": 1, "lines": ["Numero seiscentos e quarenta e um"]}
+  ]},
+  {"n": 2, "title": "NUMERO REPETIDO", "groups": [
+    {"type": "v", "num": 1, "lines": ["Esta e a segunda ocorrencia do dois"]}
+  ]}
+]
