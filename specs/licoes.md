@@ -18,6 +18,7 @@ Todos os agentes leem este arquivo antes de começar; o po atualiza no fim de ca
 ## dba
 
 ## backend
+- Relatório gerado por rotina repetível (como o do importador) não pode ser sobrescrito por uma execução sem mudanças: guardar um por execução (com data) ou preservar o último que teve mudanças, senão o Gerente perde o que foi alterado na primeira vez. (feature 004)
 - O handler genérico de exceções (`@RestControllerAdvice`) não pode capturar os erros do próprio Spring (404 de rota, 405 de método): eles viram 500. Tratar `ErrorResponse`/`ResponseStatusException` à parte e testar `/rota-inexistente` e método errado. (feature 002, ressalva do architect)
 
 ## frontend

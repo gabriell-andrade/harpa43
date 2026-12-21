@@ -13,6 +13,8 @@ O projeto usa a **squad SDD** descrita nas instruções globais do Gerente.
 ## Estado atual
 Backend (Spring Boot, Java 21) em `backend/`, com Postgres, Flyway e Docker Compose. Front React + TypeScript (Vite) em `frontend/`, tela única de projeção para o telão, em http://localhost:5143; ele fala com o backend pelo proxy do Vite (`/hinos` e `/actuator`). O backend não serve mais tela: `GET /` na 8043 retorna 404. O backend expõe só `/actuator/health`.
 
+Os 640 hinos vêm do arquivo `data/hinos-v3.json` (fonte Adonias1992, versão fixa no commit 9cca3c0, versionado no Git com `data/README.md` de origem), importado para o banco pelo importador do backend (pacote `importer/`, perfil `import`). O importador é idempotente (upsert por número do hino) e gera o relatório `.dev/importacao-hinos.md` (fora do Git).
+
 Os hinos agora ficam no Postgres: a migration Flyway V2 cria as tabelas `hymn` e `hymn_block` e a V3 faz o seed dos hinos 7 e 467. A API `GET /hinos/{numero}` devolve o hino com seus blocos; erros saem em ProblemDetail (404 se não existe, 400 se o número é inválido). O Lombok foi removido do backend.
 
 ## Comandos
@@ -24,6 +26,7 @@ Saída de testes em arquivo dentro de `.dev/` (pasta fora do Git), lendo só o r
 | Ambiente local: subir | `.\dev` (`-NoBrowser` para não abrir o navegador) | testado |
 | Ambiente local: parar | `.\dev-stop` (`-KeepDb` mantém o banco no ar) | testado |
 | Ambiente local: logs | `.\dev-logs` (backend), `.\dev-logs front` ou `.\dev-logs db` | testado |
+| Importar os hinos | `.\importar-hinos` (com o banco no ar, via `.\dev`; empacota o backend, roda `java -jar` em primeiro plano, termina sozinho e não baixa nada; relatório em `.dev/importacao-hinos.md`) | testado (cenário "banco parado" só por revisão do script) |
 | Subir só o banco | `docker compose up -d --wait db` | testado |
 | Migrations | automáticas (Flyway) ao subir o backend | testado |
 | Build backend | `cd backend; .\mvnw -q package -DskipTests` | testado |
@@ -40,6 +43,8 @@ Portas padrão: backend 8043, Postgres 5443, front 5143. Todas configuráveis pe
 ## Particularidades
 - Testes de integração usam Testcontainers: o Docker precisa estar ligado.
 - O app precisa de Node (front) além de Java e Docker até existir uma feature de publicação; hoje não há build servido pelo backend.
+- Agentes não imprimem nem copiam letras reais dos hinos (nem em relatórios ou testes): testes usam arquivos fictícios com letras inventadas, e a validação do arquivo real é por consultas de contagem e estrutura. Para restaurar a fonte, `git checkout -- data/hinos-v3.json`.
+- A saída do `.\importar-hinos` capturada em arquivo pode mostrar acentos corrompidos (o relatório e o resumo no terminal interativo saem corretos); ver `specs/pendencias.md`.
 - No front, a letra é sempre texto puro: o lint barra `innerHTML`, `dangerouslySetInnerHTML` e `console`.
 - Mudar a senha no `.env` não altera o usuário de um volume do Postgres já criado; para a nova senha valer, é preciso recriar o volume (apaga os dados locais).
 - Segredos só no `.env` (fora do Git).

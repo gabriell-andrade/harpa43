@@ -12,6 +12,7 @@
 | Testes backend | JUnit 5 + Spring Boot Test (MockMvc) + Testcontainers | existe |
 | Testes frontend | Vitest + Testing Library (jsdom) | existe (feature 003) |
 | Ambiente local | Docker Compose (banco) + scripts `.\dev`, `.\dev-stop`, `.\dev-logs` (em `scripts/`) | existe (features 001 e 003) |
+| Importador de hinos | Perfil `import` do backend (pacote `importer/`), fonte `data/hinos-v3.json`, comando `.\importar-hinos` | existe (feature 004) |
 | Portas padrão | backend 8043, Postgres 5443, front 5143 (configuráveis pelo `.env`) | existe |
 
 ## Arquitetura
@@ -39,7 +40,7 @@
 
 ## Riscos aceitos
 
-- **Direitos autorais das letras:** a Harpa Cristã (1922) é publicada pela CPAD. O Gerente decidiu não se preocupar com isso por enquanto; uso sem fins comerciais.
+- **Direitos autorais das letras:** a Harpa Cristã (1922) é publicada pela CPAD. O Gerente decidiu não se preocupar com isso por enquanto; uso sem fins comerciais. Decisão da feature 004: o arquivo da fonte (`data/hinos-v3.json`, de um repositório do GitHub sem licença) é commitado no repositório do projeto, que é público; o Gerente conhece e aceita o risco.
 
 ## Fora do escopo (por enquanto)
 
