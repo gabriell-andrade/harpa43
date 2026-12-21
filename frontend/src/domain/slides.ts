@@ -1,8 +1,14 @@
 import type { HinoResponse } from '../api/types.ts'
+import { MAX_LINES_PER_SLIDE, splitLines } from './splitLines.ts'
+
+export interface SlidePart {
+  number: number
+  total: number
+}
 
 export type Slide =
   | { kind: 'title'; text: string }
-  | { kind: 'verse' | 'chorus'; lines: string[]; verseNumber: number }
+  | { kind: 'verse' | 'chorus'; lines: string[]; verseNumber: number; part?: SlidePart }
 
 export interface SlideDeck {
   header: string
@@ -10,19 +16,29 @@ export interface SlideDeck {
   totalVerses: number
 }
 
-export function buildSlides(hymn: HinoResponse): SlideDeck {
+export function buildSlides(hymn: HinoResponse, maxLines: number = MAX_LINES_PER_SLIDE): SlideDeck {
   const header = `${hymn.numero} - ${hymn.titulo}`
   const slides: Slide[] = [{ kind: 'title', text: header }]
   let verseNumber = 0
   for (const bloco of hymn.blocos) {
-    if (bloco.tipo === 'ESTROFE') {
-      verseNumber += 1
-      slides.push({ kind: 'verse', lines: [...bloco.linhas], verseNumber })
-    } else {
-      slides.push({ kind: 'chorus', lines: [...bloco.linhas], verseNumber })
-    }
+    const kind = bloco.tipo === 'ESTROFE' ? 'verse' : 'chorus'
+    if (kind === 'verse') verseNumber += 1
+    const parts = splitLines(bloco.linhas, maxLines)
+    parts.forEach((lines, i) => {
+      slides.push(
+        parts.length > 1
+          ? { kind, lines, verseNumber, part: { number: i + 1, total: parts.length } }
+          : { kind, lines, verseNumber },
+      )
+    })
   }
   return { header, slides, totalVerses: verseNumber }
+}
+
+export function partLabel(deck: SlideDeck, index: number): string | null {
+  const slide = deck.slides[index]
+  if (!slide || slide.kind === 'title' || !slide.part) return null
+  return `${slide.part.number}/${slide.part.total}`
 }
 
 export function counterLabel(deck: SlideDeck, index: number): string | null {

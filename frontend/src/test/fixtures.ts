@@ -31,6 +31,20 @@ export const hino7: HinoResponse = {
   ],
 }
 
+const fakeLines = (prefix: string, count: number): string[] =>
+  Array.from({ length: count }, (_, i) => `${prefix} linha ${i + 1}`)
+
+// Hino fictício longo: estrofe de 17 linhas, coro de 9 e estrofe curta (letras inventadas).
+export const hino9999: HinoResponse = {
+  numero: 9999,
+  titulo: 'Hino Longo de Teste',
+  blocos: [
+    { tipo: 'ESTROFE', linhas: fakeLines('estrofe um', 17) },
+    { tipo: 'CORO', linhas: fakeLines('coro', 9) },
+    { tipo: 'ESTROFE', linhas: fakeLines('estrofe dois', 3) },
+  ],
+}
+
 const coro467 = [
   'Solta o cabo da nau',
   'Toma os remos na mão',

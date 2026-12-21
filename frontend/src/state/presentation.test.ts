@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { hino467, hino7 } from '../test/fixtures.ts'
+import { hino467, hino7, hino9999 } from '../test/fixtures.ts'
 import {
   initialPresentationState,
   presentationReducer,
@@ -48,6 +48,26 @@ describe('presentationReducer', () => {
 
   it('previous no primeiro não passa', () => {
     expect(presentationReducer(loaded(), { type: 'previous' }).index).toBe(0)
+  })
+
+  it('hino longo: next percorre as partes até o fim e previous volta até o título', () => {
+    let s = presentationReducer(initialPresentationState, { type: 'hymnLoaded', hymn: hino9999 })
+    const total = s.deck?.slides.length ?? 0
+    expect(total).toBe(7)
+    const seen = [s.index]
+    for (let i = 0; i < total + 3; i++) {
+      s = presentationReducer(s, { type: 'next' })
+      seen.push(s.index)
+    }
+    expect(seen.slice(0, total)).toEqual([0, 1, 2, 3, 4, 5, 6])
+    expect(s.index).toBe(total - 1)
+    const back = [s.index]
+    for (let i = 0; i < total + 3; i++) {
+      s = presentationReducer(s, { type: 'previous' })
+      back.push(s.index)
+    }
+    expect(back.slice(0, total)).toEqual([6, 5, 4, 3, 2, 1, 0])
+    expect(s.index).toBe(0)
   })
 
   it('next e previous sem hino não quebram', () => {
