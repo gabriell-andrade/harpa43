@@ -17,6 +17,8 @@ Os 640 hinos vêm do arquivo `data/hinos-v3.json` (fonte Adonias1992, versão fi
 
 Os hinos agora ficam no Postgres: a migration Flyway V2 cria as tabelas `hymn` e `hymn_block` e a V3 faz o seed dos hinos 7 e 467. A API `GET /hinos/{numero}` devolve o hino com seus blocos; erros saem em ProblemDetail (404 se não existe, 400 se o número é inválido). O Lombok foi removido do backend.
 
+A projeção divide blocos com mais de 8 linhas em partes na exibição (função pura `splitLines`, constante `MAX_LINES_PER_SLIDE = 8`, indicador de parte ao lado do contador); banco, API e importador não mudaram.
+
 ## Comandos
 
 Saída de testes em arquivo dentro de `.dev/` (pasta fora do Git), lendo só o resumo. No Windows, invoque pelo PowerShell (`powershell -Command ".\dev"`); `cmd.exe /c` trava no shell dos agentes.

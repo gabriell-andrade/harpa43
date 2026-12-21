@@ -8,6 +8,7 @@ Todos os agentes leem este arquivo antes de começar; o po atualiza no fim de ca
 - No Windows, agentes rodam os scripts de ambiente pelo PowerShell (`powershell -Command ".\dev"`): `cmd.exe /c dev.cmd` trava no shell dos agentes. (feature 001)
 
 ## po
+- Conferir no banco os números reais antes de citá-los na spec (o hino 638 tem blocos de 16 e 16 linhas, e não 16 e 17 como vinha do relatório da 004). (feature 005)
 - Antes de propor portas, banco ou scripts, olhar o padrão dos projetos irmãos do Gerente (compara-carros, Projeto Scout Jogadores). Na 001 propus 8081/5433 sem olhar, e o Gerente pediu o padrão deles. (feature 001)
 - Resposta do Gerente com numeração ambígua: perguntar de novo em vez de supor. (feature 001)
 - O Gerente responde pelo número do roteiro e das perguntas. No Portão 3, numerar o roteiro de teste e deixar a aprovação como pergunta própria e separada (ele pode responder "3." e "5." sobre itens do roteiro e a aprovação ficar em aberto, como na 004). Perguntar sempre: "aprova?" à parte. (feature 004)
@@ -15,6 +16,7 @@ Todos os agentes leem este arquivo antes de começar; o po atualiza no fim de ca
 ## tech-lead
 
 ## scrum-master
+- Não devolver relatório parcial ("em andamento") ao po no meio da execução: seguir até o fim ou devolver só com bloqueio real; na 005 o po precisou chamá-lo de novo e o mesmo pedido chegou duas vezes ao frontend. (feature 005)
 
 ## dba
 
@@ -23,6 +25,7 @@ Todos os agentes leem este arquivo antes de começar; o po atualiza no fim de ca
 - O handler genérico de exceções (`@RestControllerAdvice`) não pode capturar os erros do próprio Spring (404 de rota, 405 de método): eles viram 500. Tratar `ErrorResponse`/`ResponseStatusException` à parte e testar `/rota-inexistente` e método errado. (feature 002, ressalva do architect)
 
 ## frontend
+- Texto de rótulo derivado de um dado (como o indicador de parte) sai de uma função só (`partLabel`); não remontar o mesmo texto dentro do componente. (feature 005, sugestão do architect)
 
 ## qa
 - Testar a checagem de portas em ordem: conferir a porta do backend antes de subir o banco, para não deixar o banco no ar à toa. (feature 001, defeito corrigido)

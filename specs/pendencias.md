@@ -18,6 +18,7 @@ Todos os agentes leem este arquivo antes de começar uma feature. O po confere e
 | 004 | O relatório da 1ª importação (com "Atualizados": 7 e 467) foi sobrescrito pelas execuções seguintes sem mudança; o relatório deveria guardar o último que teve mudanças ou ter um arquivo por execução. | backend | próxima feature de backend |
 | 004 (architect) | Limpezas sem urgência: parâmetro `level` sem uso em `ImportReportWriter`; javadoc de `NormalizedHymn` cita uma nota TITULO que não existe; limite 1..640 duplicado em dois lugares; registrar no plano que `HymnImportService` usa `TransactionTemplate` em vez de `@Transactional`. | backend | próxima feature de backend |
 | 003 (Gerente) | Confirmar no `.env` real (que os agentes não leem) que `BACKEND_PORT=8043`, `FRONTEND_PORT=5143` e `DB_PORT=5443`: durante a 003 houve dúvida se `BACKEND_PORT` tinha ficado com 5143. O `.env.example` foi conferido e está certo. | Gerente | antes do próximo `.\dev` |
+| 005 (architect) | `ProjectionScreen.tsx` monta o texto do indicador de parte direto de `slide.part`, sem usar `partLabel` (duas fontes para o mesmo texto). | frontend | próxima feature de front |
 | 000 | Causa desconhecida do `.gitattributes` ter aparecido apagado uma vez (restaurado). Se acontecer de novo, investigar. | devops | observar |
 | 003 | `FRONTEND_PORT` entrou no `.env.example`; o `.env` real é do Gerente e não é lido pelos agentes. | Gerente | feito |
 

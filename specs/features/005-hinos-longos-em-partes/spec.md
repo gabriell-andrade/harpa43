@@ -7,7 +7,7 @@
 A letra é projetada em uma TV e é lida à distância: um slide com muitas linhas fica ruim de ler. Quando um bloco (estrofe ou coro) tem linhas demais, a projeção deve dividi-lo automaticamente em mais de um slide ("partes"), em vez de reduzir a fonte até ficar pequena ou deixar o texto vazar da tela.
 
 ## Contexto
-- Pedido do Gerente no Portão 3 da feature 004 (item 3 do roteiro): o hino 638 tem blocos de 16 e 17 linhas e "quebra a página". Regra do Gerente: *a letra fica em uma TV, então não pode ter muitas linhas, senão fica ruim de ler.*
+- Pedido do Gerente no Portão 3 da feature 004 (item 3 do roteiro): o hino 638 tem blocos de 16 linhas (a medição do QA na 005 mostrou 16, 4, 16 e 4, e não 16 e 17 como no relatório da 004) e "quebra a página". Regra do Gerente: *a letra fica em uma TV, então não pode ter muitas linhas, senão fica ruim de ler.*
 - Hoje o front (feature 003) mostra um slide por bloco e ajusta a fonte para caber (começa grande e reduz até um mínimo de 2vw). A lógica de montar os slides é uma função pura testada (`domain/slides.ts`), e o contador `X/N` conta só as estrofes (o coro não avança o contador).
 - O relatório da 004 marcou como `BLOCO_LONGO` apenas o hino 638 (limite de 12 linhas), mas com um limite menor mais hinos serão afetados; a quantidade exata será medida (requisito 7).
 - Constituição: projeção legível acima de tudo (princípio 2); a montagem dos slides é função pura testada (princípio 8). Backlog: item A.
