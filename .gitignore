@@ -32,6 +32,11 @@ build/
 ### VS Code ###
 .vscode/
 
+### Frontend ###
+node_modules/
+frontend/dist/
+*.tsbuildinfo
+
 ### SDD ###
 .dev/
 .env
