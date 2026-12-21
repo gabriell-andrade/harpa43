@@ -3,6 +3,7 @@ package com.adbelem43.harpa.controller;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -87,6 +88,18 @@ class HymnControllerTests {
 				.andExpect(jsonPath("$.detail")
 						.value("O número do hino deve ser um inteiro positivo. Recebido: " + value + "."))
 				.andExpect(jsonPath("$.instance").value("/hinos/" + value));
+	}
+
+	@Test
+	void keepsSpringStatusForUnknownResource() throws Exception {
+		mockMvc.perform(get("/favicon.ico"))
+				.andExpect(status().isNotFound());
+	}
+
+	@Test
+	void keepsSpringStatusForUnsupportedMethod() throws Exception {
+		mockMvc.perform(post("/hinos/7"))
+				.andExpect(status().isMethodNotAllowed());
 	}
 
 	@Test

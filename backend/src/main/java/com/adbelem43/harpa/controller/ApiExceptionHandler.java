@@ -4,6 +4,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
@@ -33,10 +35,17 @@ public class ApiExceptionHandler {
 	}
 
 	@ExceptionHandler(Exception.class)
-	public ProblemDetail handleUnexpected(Exception ex) {
+	public ResponseEntity<ProblemDetail> handleUnexpected(Exception ex) {
+		if (ex instanceof ErrorResponse errorResponse) {
+			// Erros do próprio Spring (404 de recurso, 405 etc.) mantêm o status original, sem log de erro.
+			return ResponseEntity.status(errorResponse.getStatusCode())
+					.headers(errorResponse.getHeaders())
+					.body(errorResponse.getBody());
+		}
 		log.error("Erro inesperado", ex);
-		return problem(HttpStatus.INTERNAL_SERVER_ERROR, "Erro interno",
-				"Ocorreu um erro inesperado. Tente novamente.");
+		return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+				.body(problem(HttpStatus.INTERNAL_SERVER_ERROR, "Erro interno",
+						"Ocorreu um erro inesperado. Tente novamente."));
 	}
 
 	private static ProblemDetail invalidNumber(String received) {
