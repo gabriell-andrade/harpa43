@@ -2,6 +2,8 @@ package com.adbelem43.harpa;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.List;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -16,10 +18,11 @@ class FlywayMigrationTests {
 	private JdbcTemplate jdbcTemplate;
 
 	@Test
-	void baselineMigrationAppliedWithSuccess() {
-		Boolean success = jdbcTemplate.queryForObject(
-				"select success from flyway_schema_history where version = '1'", Boolean.class);
-		assertThat(success).isTrue();
+	void migrationsV1V2V3AppliedWithSuccess() {
+		List<Boolean> successes = jdbcTemplate.queryForList(
+				"select success from flyway_schema_history where version in ('1', '2', '3') order by installed_rank",
+				Boolean.class);
+		assertThat(successes).containsExactly(true, true, true);
 	}
 
 }
