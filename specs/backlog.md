@@ -11,10 +11,10 @@ Cada item vira uma feature (`specs/features/NNN-nome/`) quando o Gerente escolhe
 | 002 modelo de hino no banco e API | aprovada |
 | 003 front React/TypeScript | aprovada |
 | 004 importar os 640 hinos | aprovada |
-| **005 hinos longos divididos em partes** | **spec em Rascunho** (Portão 1 aberto: 2 perguntas ao Gerente). Próxima na ordem. |
-| **006 revisão das letras e do português** | **spec em Rascunho** (Portão 1 aberto: 3 perguntas ao Gerente). Depois da 005. |
+| 005 hinos longos divididos em partes | aprovada (2026-12-21) |
+| **006 revisão das letras e do português** | **spec em Rascunho** (Portão 1 aberto: 3 perguntas ao Gerente). Próxima. |
 
-Ordem definida pelo Gerente: **005 (A) e depois 006 (B)**. Para retomar: ler a spec da 005, levar ao Gerente as perguntas em aberto e, com as respostas e a aprovação explícita, chamar o tech-lead. A spec 006 só entra em plano depois da 005 aprovada.
+Para retomar a 006: levar ao Gerente as perguntas em aberto e, com as respostas e a aprovação explícita, chamar o tech-lead.
 
 ## Itens que viraram spec
 

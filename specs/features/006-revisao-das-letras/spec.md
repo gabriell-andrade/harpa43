@@ -1,6 +1,6 @@
 # Feature 006 — Revisão das letras e do português dos hinos
 
-**Status:** Rascunho (aguardando Portão 1)
+**Status:** Aprovada (2026-12-21)
 **Fluxo:** Completo (dados, regra de negócio, importador e scripts)
 
 ## Objetivo
@@ -16,11 +16,11 @@ Corrigir os erros que a fonte importada trouxe (digitação, letras trocadas, pa
 
 ## Requisitos
 1. **Lista de revisão.** Um comando `.\revisar-letras` (padrão `scripts/*.ps1` + atalho `.cmd`, termina sozinho) gera, a partir dos dados importados, uma lista de achados em `.dev/` (fora do Git). Cada achado traz: hino, bloco (posição), linha, palavra ou trecho curto, categoria, grau de confiança e sugestão (quando for segura). Categorias: as do relatório da 004 (letra solta, pontuação no início, aspas desbalanceadas, palavra colada, caractere estranho, título duvidoso) e **erro de ortografia** (palavra que não existe no dicionário, depois de descontar as formas antigas aceitas).
-2. **Só ortografia e tipografia.** O verificador procura erros de grafia e de digitação. Concordância, regência e estilo **não** entram (em hino antigo isso seria falso alarme constante); ver pergunta 3.
+2. **Só ortografia e tipografia.** O verificador procura erros de grafia e de digitação. Concordância, regência e estilo **não** entram (em hino antigo isso seria falso alarme constante); decisão 3 do Gerente.
 3. **Formas antigas aceitas.** Existe um arquivo versionado com a lista de formas antigas aceitas (`data/formas-antigas.txt`, uma por linha, com comentário de origem quando útil), com uma lista inicial; palavras dessa lista nunca são sinalizadas. A decisão "aceitar como forma antiga" tomada na revisão acrescenta a palavra à lista e vale para todos os hinos.
 4. **Arquivo de correções.** Existe um arquivo versionado de correções aprovadas (`data/correcoes.json`), no nível da palavra/trecho: hino, bloco, linha, texto de origem, texto corrigido, motivo. Também permite definir o **título final** de um hino (resolvendo os 35 duvidosos). O arquivo da fonte `data/hinos-v3.json` **nunca é alterado**.
 5. **Aplicação na importação.** O importador aplica as correções depois da normalização e antes de gravar. Reimportar não desfaz nenhuma correção. Uma correção cujo texto de origem não é mais encontrado (a fonte mudou) **não é aplicada em silêncio**: aparece no relatório como "correção sem efeito".
-6. **Decisões do Gerente.** Para cada achado o Gerente decide: **corrigir** (aceitando a sugestão ou digitando outra), **aceitar como está** (fica registrado para não ser sinalizado de novo) ou **aceitar como forma antiga** (entra na lista do requisito 3). Como ele registra essas decisões está na pergunta 1.
+6. **Decisões do Gerente.** Para cada achado o Gerente decide: **corrigir** (aceitando a sugestão ou digitando outra), **aceitar como está** (fica registrado para não ser sinalizado de novo) ou **aceitar como forma antiga** (entra na lista do requisito 3). Como ele registra essas decisões está na decisão 1 (arquivo de revisão em lotes; sugestão só quando segura, decisão 2).
 7. **Relatório.** Cada execução mostra: achados por categoria, quantos foram resolvidos, quantos faltam, correções aplicadas e correções sem efeito, antes e depois. Esse relatório **não é sobrescrito** por uma execução sem mudanças (lição da 004).
 8. **Rodadas.** A revisão acontece em rodadas, por lotes de hinos e por grau de confiança (os de alta confiança primeiro). A feature é entregue quando o mecanismo está pronto e a **primeira rodada** foi feita e aplicada: os 35 títulos duvidosos resolvidos e os achados de alta confiança (categorias do relatório da 004) revisados. Rodadas seguintes repetem o mesmo processo e não exigem nova feature.
 9. **Testes.** Com arquivos de teste pequenos e **fictícios** (palavras inventadas ou formas antigas de teste): detecção por categoria; lista de formas antigas (não sinaliza); aplicação de correções na importação (inclusive título); idempotência (reimportar mantém as correções); correção sem efeito; transação (erro no meio não deixa nada gravado). Funções puras testadas. A validação no arquivo real é por contagens e estrutura, sem imprimir letras.
@@ -45,13 +45,10 @@ Corrigir os erros que a fonte importada trouxe (digitação, letras trocadas, pa
 - Gramática, concordância, regência e estilo; tradução; troca de fonte de dados.
 - Gravar a autoria dos hinos; divisão de blocos longos em partes (feature 005).
 
-## Perguntas em aberto (para o Gerente)
-1. **Como o Gerente registra as decisões (corrigir, aceitar, forma antiga)?**
-   - **A (recomendo): em um arquivo de revisão**, gerado em lotes (por exemplo, 50 hinos por vez, os de alta confiança primeiro): uma planilha ou lista em Markdown/CSV em que ele preenche a decisão e a correção ao lado de cada achado; o comando seguinte incorpora as decisões em `data/correcoes.json` e na lista de formas antigas.
-   - **B:** uma tela no app para aprovar e corrigir cada achado. É mais cômodo, mas é uma tela de edição, hoje fora do escopo da constituição, e aumenta bastante a feature.
-2. **Quem sugere a correção?**
-   - **A (recomendo):** o sistema só sugere quando é seguro (juntar palavra colada, letra solta, caractere corrompido, aspas, pontuação solta); nos demais casos marca "revisar" sem sugestão e o Gerente digita a correção.
-   - **B:** sempre sugerir a palavra mais parecida do dicionário (mais rápido de revisar, mas com sugestões erradas em formas antigas).
-3. **O que conta como "erro de português"?**
-   - **A (recomendo): só ortografia e tipografia** (palavra que não existe, letra trocada, acento ou pontuação evidentemente errados), respeitando as formas antigas.
-   - **B:** incluir também erros gramaticais (concordância, regência). Gera muitos falsos alarmes em linguagem de época e exige revisão humana linha a linha.
+## Decisões do Gerente
+1. **Registro das decisões: arquivo de revisão (opção A).** Gerado em lotes (por exemplo, 50 hinos por vez, os de alta confiança primeiro), em Markdown ou CSV, em que o Gerente preenche a decisão e a correção ao lado de cada achado; o comando seguinte incorpora as decisões em `data/correcoes.json` e na lista de formas antigas. Não há tela de edição no app.
+2. **Sugestão de correção: só quando é segura (opção A).** Juntar palavra colada, letra solta, caractere corrompido, aspas e pontuação solta recebem sugestão; os demais casos ficam marcados "revisar" e o Gerente digita a correção.
+3. **Erro de português: só ortografia e tipografia (opção A).** Palavra que não existe, letra trocada, acento ou pontuação evidentemente errados, respeitando as formas antigas. Gramática, concordância e regência ficam de fora.
+
+## Perguntas em aberto
+Nenhuma.
