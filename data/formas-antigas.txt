@@ -1,0 +1,41 @@
+# Formas antigas aceitas em todos os hinos (feature 006).
+# Uma palavra por linha; sem diferenciar maiúsculas e minúsculas; acentos contam.
+# "#" inicia comentário (linha inteira ou no fim da linha). Só palavras: nenhum verso aqui.
+
+# pronomes e verbos de tratamento antigo (segunda pessoa do plural)
+vós
+vosso
+vossos
+vossa
+vossas
+ide
+vinde
+sede
+credes
+mui
+
+# formas com apóstrofo usadas no hinário
+p'ra
+p'lo
+p'la
+p'los
+p'las
+d'ele
+d'ela
+d'eles
+d'elas
+n'ele
+n'ela
+
+# terminações de mesóclise que o tokenizador separa por hífen
+ei
+ás
+á
+emos
+eis
+ão
+ia
+ias
+íamos
+íeis
+iam
