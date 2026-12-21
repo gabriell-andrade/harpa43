@@ -13,7 +13,7 @@ Agentes:
 - [x] T04 [BACK] Importador com correções (propriedades, seções do relatório, ReportHistory) + testes de integração | Arquivos: HymnImportService, ImportProperties, HymnImportRunner, report/ | Pronto quando: integração passa (inclui rollback, malformado, coro) | Atende: CA-03, CA-05, CA-06, CA-08
 - [x] T05 [BACK] Lucene Hunspell, Tokenizer, OldForms, SpellingChecker, data/formas-antigas.txt inicial | Arquivos: pom.xml, review/spelling, data/formas-antigas.txt | Pronto quando: testes com dicionário fictício passam | Atende: CA-02
 - [x] T06 [BACK] FindingDetector, SuggestionRules, ReviewState, LotWriter/Parser, DecisionIncorporator, ReviewReportWriter | Arquivos: importer/review | Pronto quando: testes passam | Atende: CA-01, CA-06, CA-08
-- [ ] T07 [BACK] ReviewCli (main sem Spring, saídas 0/1/2) e teste | Arquivos: review/ReviewCli | Pronto quando: teste de CLI passa | Atende: CA-01, CA-09
+- [x] T07 [BACK] ReviewCli (main sem Spring, saídas 0/1/2) e teste | Arquivos: review/ReviewCli | Pronto quando: teste de CLI passa | Atende: CA-01, CA-09
 - [ ] T08 [INFRA] revisar-letras.ps1 + .cmd; importar-hinos.ps1 (correções, report-dir, não apaga fixo); data/README.md; testar os dois comandos | Arquivos: scripts/, data/README.md | Pronto quando: comandos rodam de verdade | Atende: CA-08, CA-11
 - [ ] T09 [QA] Validação no arquivo real (só números) e bateria do backend | Pronto quando: relatório de CA | Atende: CA-01, CA-07, CA-08, CA-11
 
