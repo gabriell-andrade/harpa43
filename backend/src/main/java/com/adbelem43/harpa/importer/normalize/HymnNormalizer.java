@@ -84,7 +84,7 @@ public final class HymnNormalizer {
         List<Suspect> suspects = SuspectDetector.detect(source.number(), groups);
         Hymn hymn = new Hymn(source.number(), titleResult.title(), ChorusExpander.expand(groups));
         return new NormalizedHymn(hymn, source.title(), title.doubts(), authorship.kind(), removedAuthor,
-                notes, suspects, suspectsBefore, applied, ineffective);
+                notes, suspects, suspectsBefore, applied, ineffective, groups);
     }
 
     private static List<CorrectionOutcome> concat(List<CorrectionOutcome> a, List<CorrectionOutcome> b) {

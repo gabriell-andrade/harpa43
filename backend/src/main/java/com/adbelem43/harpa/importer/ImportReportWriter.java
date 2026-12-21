@@ -68,7 +68,7 @@ public final class ImportReportWriter {
     }
 
     /** Texto curto de uma correção: posição e trechos (nunca a linha inteira). */
-    private static String describe(CorrectionOutcome o) {
+    public static String describe(CorrectionOutcome o) {
         if (o.isTitle()) {
             var t = o.title();
             return "hino " + t.hymn() + ", título: «" + t.from() + "» → «" + t.to() + "»";
