@@ -1,6 +1,6 @@
 # Entrega — Feature 002: Modelo de hino no banco e API com 404 padronizado
 
-**Status:** Entregue na `dev`, aguardando teste do Gerente (Portão 3)
+**Status:** Aprovada pelo Gerente (Portão 3)
 
 ## O que mudou
 - Os hinos agora vêm do PostgreSQL, não mais do `HashMap`. A migration V2 cria as tabelas `hymn` e `hymn_block` (blocos ordenados, tipo estrofe ou coro); a V3 grava os hinos 7 e 467.
