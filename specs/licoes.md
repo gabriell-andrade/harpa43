@@ -16,6 +16,7 @@ Todos os agentes leem este arquivo antes de começar; o po atualiza no fim de ca
 ## dba
 
 ## backend
+- O handler genérico de exceções (`@RestControllerAdvice`) não pode capturar os erros do próprio Spring (404 de rota, 405 de método): eles viram 500. Tratar `ErrorResponse`/`ResponseStatusException` à parte e testar `/rota-inexistente` e método errado. (feature 002, ressalva do architect)
 
 ## frontend
 
