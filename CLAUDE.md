@@ -45,6 +45,9 @@ Portas padrão: backend 8043, Postgres 5443, front 5143. Todas configuráveis pe
 - O app precisa de Node (front) além de Java e Docker até existir uma feature de publicação; hoje não há build servido pelo backend.
 - Agentes não imprimem nem copiam letras reais dos hinos (nem em relatórios ou testes): testes usam arquivos fictícios com letras inventadas, e a validação do arquivo real é por consultas de contagem e estrutura. Para restaurar a fonte, `git checkout -- data/hinos-v3.json`.
 - A saída do `.\importar-hinos` capturada em arquivo pode mostrar acentos corrompidos (o relatório e o resumo no terminal interativo saem corretos); ver `specs/pendencias.md`.
+- Setup do zero (clone novo): `.\dev` para subir o ambiente e depois `.\importar-hinos` para carregar os 640 hinos; sem a importação o banco só tem os hinos 7 e 467 (migration V3).
+- O coro é gravado como blocos explícitos expandidos (o mesmo coro aparece em várias cópias no banco); mexer no texto de um coro exige tratar as cópias juntas (ver constituição).
+- Ordem das próximas features e situação de cada uma: `specs/backlog.md`.
 - No front, a letra é sempre texto puro: o lint barra `innerHTML`, `dangerouslySetInnerHTML` e `console`.
 - Mudar a senha no `.env` não altera o usuário de um volume do Postgres já criado; para a nova senha valer, é preciso recriar o volume (apaga os dados locais).
 - Segredos só no `.env` (fora do Git).

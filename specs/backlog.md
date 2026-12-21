@@ -33,3 +33,6 @@ Ordem definida pelo Gerente: **005 (A) e depois 006 (B)**. Para retomar: ler a s
 - **Autoria dos hinos:** hoje removida do texto e não gravada; poderia virar uma coluna e aparecer em algum lugar discreto.
 - **Futuro da visão do produto:** lista/ordem de hinos do culto; controle remoto pelo celular.
 - **Edição de letras pelo app:** hoje fora do escopo da constituição (a 006 trabalha com arquivos).
+- **Atualização da fonte dos hinos:** a fonte (Adonias1992, "canal de correções") pode publicar versões novas (hoje v3, commit 9cca3c0). Ideia: um comando que compara a versão nova com a atual, mostra o que mudou por contagem e posição (sem copiar versos) e só então atualiza `data/` e reimporta. Hoje a atualização é manual e fora do escopo (spec da 004).
+- **Comparar com uma segunda fonte para validar as letras:** o repositório DanielLiberato (`harpa_crista_640_hinos.json`, avaliado na 004) traz o mesmo hinário em outro formato; comparar as duas fontes ajudaria a achar divergências e erros reais na revisão (apoio à 006). Sugestão do po, sem decisão do Gerente. A fonte victormonteyro2012-glitc (zip) não foi avaliada.
+- **Conferência em TV real:** os testes visuais de fonte e leitura à distância (features 003, 005 e 006) só se confirmam numa TV ou tela grande; vale combinar uma conferência na TV da igreja antes de usar em culto.

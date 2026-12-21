@@ -10,6 +10,7 @@ Todos os agentes leem este arquivo antes de começar; o po atualiza no fim de ca
 ## po
 - Antes de propor portas, banco ou scripts, olhar o padrão dos projetos irmãos do Gerente (compara-carros, Projeto Scout Jogadores). Na 001 propus 8081/5433 sem olhar, e o Gerente pediu o padrão deles. (feature 001)
 - Resposta do Gerente com numeração ambígua: perguntar de novo em vez de supor. (feature 001)
+- O Gerente responde pelo número do roteiro e das perguntas. No Portão 3, numerar o roteiro de teste e deixar a aprovação como pergunta própria e separada (ele pode responder "3." e "5." sobre itens do roteiro e a aprovação ficar em aberto, como na 004). Perguntar sempre: "aprova?" à parte. (feature 004)
 
 ## tech-lead
 

@@ -23,6 +23,8 @@
 - O backend expõe só `/actuator/health`.
 - Dados dos hinos vêm do banco. A importação da fonte externa é uma camada separada (importador), para o domínio não conhecer o formato da fonte.
 - Hino = metadados (número, título) + blocos ordenados, cada um com tipo (estrofe ou coro). Há hinos sem coro e hinos com coros diferentes.
+- O coro é gravado como **bloco explícito, na ordem de exibição**, e o importador o expande: o coro vigente se repete depois de cada estrofe seguinte, até surgir outro coro; linhas soltas entre dois coros viram continuação do coro (decisões da 002 e da 004). Por isso o mesmo coro aparece em várias cópias no banco, e quem mexe no texto (correções, revisão) deve tratar as cópias juntas.
+- Em um banco novo (clone do zero), só existem os hinos 7 e 467 da migration V3 até rodar `.\importar-hinos`; o importador sobrescreve esses dois com a fonte.
 - A arquitetura do front não pode impedir, no futuro, separar a tela do operador da tela de projeção.
 
 ## Princípios

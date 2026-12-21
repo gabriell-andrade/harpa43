@@ -25,6 +25,7 @@ Corrigir os erros que a fonte importada trouxe (digitação, letras trocadas, pa
 8. **Rodadas.** A revisão acontece em rodadas, por lotes de hinos e por grau de confiança (os de alta confiança primeiro). A feature é entregue quando o mecanismo está pronto e a **primeira rodada** foi feita e aplicada: os 35 títulos duvidosos resolvidos e os achados de alta confiança (categorias do relatório da 004) revisados. Rodadas seguintes repetem o mesmo processo e não exigem nova feature.
 9. **Testes.** Com arquivos de teste pequenos e **fictícios** (palavras inventadas ou formas antigas de teste): detecção por categoria; lista de formas antigas (não sinaliza); aplicação de correções na importação (inclusive título); idempotência (reimportar mantém as correções); correção sem efeito; transação (erro no meio não deixa nada gravado). Funções puras testadas. A validação no arquivo real é por contagens e estrutura, sem imprimir letras.
 10. **Documentação.** `CLAUDE.md` com os comandos (`.\revisar-letras` e o fluxo de decisão), `specs/licoes.md` e `specs/pendencias.md` atualizados pelo po.
+11. **Coro repetido.** O banco guarda o coro como blocos explícitos expandidos (o mesmo coro aparece em várias cópias no hino; decisão da 002 e expansão da 004). Por isso: um erro dentro de um coro deve aparecer **uma vez só** na lista de revisão (agrupando as cópias) e a correção aprovada vale para **todas as cópias** do mesmo coro naquele hino; nos hinos com mais de um coro, cada coro é tratado separadamente.
 
 ## Critérios de aceite
 - [ ] `.\revisar-letras` gera a lista de achados com as categorias e colunas do requisito 1, e a quantidade por categoria bate com a do relatório da 004 nas categorias que já existiam.
@@ -32,6 +33,7 @@ Corrigir os erros que a fonte importada trouxe (digitação, letras trocadas, pa
 - [ ] Depois de o Gerente aprovar correções e rodar a importação, o banco tem o texto corrigido; rodar a importação de novo mantém as correções (nada volta ao erro) e não duplica hinos nem blocos.
 - [ ] Os 35 títulos duvidosos têm título final decidido pelo Gerente e aplicado no banco.
 - [ ] Uma correção com texto de origem inexistente aparece no relatório como "correção sem efeito" e não é aplicada.
+- [ ] Um erro em um coro repetido (ex.: hino 7, que tem 4 cópias do coro) aparece uma vez na lista de revisão, e a correção aprovada muda todas as cópias daquele coro no banco.
 - [ ] `data/hinos-v3.json` continua idêntico (mesmo SHA-256 registrado em `data/README.md`).
 - [ ] O relatório mostra antes e depois por categoria e não é sobrescrito por uma execução sem mudanças.
 - [ ] Nenhuma lista, relatório, arquivo de correções ou mensagem de commit contém versos inteiros; só palavras ou trechos curtos com a posição.
