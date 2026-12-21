@@ -13,6 +13,20 @@ Set-Location $Root
 docker info *> $null
 if ($LASTEXITCODE -ne 0) { Write-Host 'Docker nao esta rodando. Inicie o Docker Desktop e tente de novo.' -ForegroundColor Red; exit 1 }
 
+# Backend: checa a porta antes de subir o banco
+$pidFile = Join-Path $DevDir 'pids'
+$skip = $false
+if (Test-Port $BackPort) {
+    $o = Get-PortOwner $BackPort
+    if ($o -and $o.Name -match '^java' -and (Test-OwnedByProject $o $Root)) {
+        Write-Host "Backend ja esta rodando (porta $BackPort)."
+        $skip = $true
+    } else {
+        Write-Host "A porta $BackPort (backend) esta ocupada por: $(Get-PortDescription $BackPort)." -ForegroundColor Red
+        Write-Host 'Libere a porta ou mude BACKEND_PORT no .env. Nada foi encerrado.' -ForegroundColor Yellow
+        exit 1
+    }
+}
 # Banco
 $dbId = docker compose ps -q db 2>$null
 $dbUp = $false
@@ -30,20 +44,6 @@ if ($dbUp) {
     if ($LASTEXITCODE -ne 0) { Write-Host 'Banco nao ficou saudavel:' -ForegroundColor Red; docker compose logs --tail 30 db; exit 1 }
 }
 
-# Backend
-$pidFile = Join-Path $DevDir 'pids'
-$skip = $false
-if (Test-Port $BackPort) {
-    $o = Get-PortOwner $BackPort
-    if ($o -and $o.Name -match '^java' -and (Test-OwnedByProject $o $Root)) {
-        Write-Host "Backend ja esta rodando (porta $BackPort)."
-        $skip = $true
-    } else {
-        Write-Host "A porta $BackPort (backend) esta ocupada por: $(Get-PortDescription $BackPort)." -ForegroundColor Red
-        Write-Host 'Libere a porta ou mude BACKEND_PORT no .env. Nada foi encerrado.' -ForegroundColor Yellow
-        exit 1
-    }
-}
 if (-not $skip) {
     $log = Join-Path $DevDir 'backend.log'
     Write-Host 'Subindo o backend...'
