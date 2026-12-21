@@ -1,0 +1,13 @@
+package com.adbelem43.harpa.importer.normalize;
+
+public enum SuspectRule {
+    LETRA_SOLTA,
+    PONTUACAO_NO_INICIO,
+    EXCLAMACAO_NA_PALAVRA,
+    ASPAS_DESBALANCEADAS,
+    BLOCO_LONGO,
+    PALAVRA_COLADA,
+    CARACTERE_ESTRANHO,
+    POSSIVEL_AUTORIA,
+    ESTROFE_SEM_NUMERO
+}

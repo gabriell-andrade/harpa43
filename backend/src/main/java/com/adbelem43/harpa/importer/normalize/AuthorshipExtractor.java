@@ -75,6 +75,11 @@ public final class AuthorshipExtractor {
         return new AuthorshipResult(List.copyOf(result), Optional.of(author), kind);
     }
 
+    /** Linha inteira com cara de autoria (usado para sinalizar autoria fora do fim do hino). */
+    public static boolean looksLikeAuthorship(String line) {
+        return line != null && isAuthorLine(line);
+    }
+
     private static boolean isAuthorLine(String line) {
         String trimmed = line.trim();
         if (AUTOR_LABEL.matcher(trimmed).matches()) {
