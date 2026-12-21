@@ -13,7 +13,7 @@ if (Test-Path $pidFile) {
         if ($line -match '^(\w+)=(\d+)$') {
             $name = $Matches[1]; $id = [int]$Matches[2]
             $p = Get-CimInstance Win32_Process -Filter "ProcessId = $id" -ErrorAction SilentlyContinue
-            if ($p -and (Test-OwnedByProject ([pscustomobject]@{ CommandLine = [string]$p.CommandLine }) $Root)) {
+            if ($p -and (Test-OwnedByProject ([pscustomobject]@{ Pid = [int]$p.ProcessId; CommandLine = [string]$p.CommandLine }) $Root)) {
                 taskkill /PID $id /T /F *> $null
                 Write-Host "Encerrado $name (PID $id)."
             } else {

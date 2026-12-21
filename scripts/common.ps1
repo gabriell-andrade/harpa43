@@ -38,10 +38,30 @@ function Get-PortOwner([int]$Port) {
     if (-not $p) { return $null }
     return [pscustomobject]@{ Pid = [int]$p.ProcessId; Name = $p.Name; CommandLine = [string]$p.CommandLine }
 }
+function Get-PidFileIds([string]$Root) {
+    $f = Join-Path $Root '.dev\pids'
+    $ids = @()
+    if (Test-Path $f) { foreach ($l in Get-Content $f) { if ($l -match '^\w+=(\d+)$') { $ids += [int]$Matches[1] } } }
+    return $ids
+}
 function Test-OwnedByProject($Proc, [string]$Root) {
-    # Verdadeiro so se a linha de comando contem o caminho absoluto da raiz do projeto.
-    if (-not $Proc -or -not $Proc.CommandLine) { return $false }
-    return $Proc.CommandLine.IndexOf($Root, [System.StringComparison]::OrdinalIgnoreCase) -ge 0
+    # Verdadeiro se o processo ou algum ancestral: tem a raiz do projeto (com \ no final) na linha de
+    # comando, ou e um PID gravado em .dev/pids. Nunca considera processo sem relacao com o projeto.
+    if (-not $Proc) { return $false }
+    $rootSlash = $Root.TrimEnd('\') + '\'
+    $cmd = [string]$Proc.CommandLine
+    if ($cmd -and $cmd.IndexOf($rootSlash, [System.StringComparison]::OrdinalIgnoreCase) -ge 0) { return $true }
+    if (-not $Proc.Pid) { return $false }
+    $ids = Get-PidFileIds $Root
+    $cur = [int]$Proc.Pid
+    for ($i = 0; $i -lt 12 -and $cur -gt 0; $i++) {
+        $p = Get-CimInstance Win32_Process -Filter "ProcessId = $cur" -ErrorAction SilentlyContinue
+        if (-not $p) { return $false }
+        if ($ids -contains [int]$p.ProcessId) { return $true }
+        if ($p.CommandLine -and ([string]$p.CommandLine).IndexOf($rootSlash, [System.StringComparison]::OrdinalIgnoreCase) -ge 0) { return $true }
+        $cur = [int]$p.ParentProcessId
+    }
+    return $false
 }
 function Get-PortDescription([int]$Port) {
     # Descreve quem ocupa a porta; se for o Docker, mostra container e projeto Compose.
