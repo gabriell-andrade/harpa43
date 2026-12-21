@@ -44,17 +44,14 @@ function render() {
     }
 
     if (atual.tipo === "titulo") {
-        versoEl.innerHTML = `
-            <div class="linha titulo-grande">
-                ${hino.numero} - ${hino.titulo}
-            </div>
-        `;
+        versoEl.replaceChildren(
+            criarLinha(`${hino.numero} - ${hino.titulo}`, "titulo-grande")
+        );
         ajustarTitulo();
     } else {
-        versoEl.innerHTML =
-            atual.linhas
-                .map(linha => `<div class="linha">${linha}</div>`)
-                .join("");
+        versoEl.replaceChildren(
+            ...atual.linhas.map(linha => criarLinha(linha))
+        );
 
         ajustarTamanho();
     }
@@ -120,18 +117,20 @@ function montarSequencia(hino) {
         linhas: [hino.titulo]
     });
 
-    hino.estrofes.forEach((estrofe) => {
+    hino.blocos.forEach((bloco) => {
         lista.push({
-            tipo: "estrofe",
-            linhas: estrofe
-        });
-
-        lista.push ({
-            tipo: "refrao",
-            linhas: hino.refrao
+            tipo: bloco.tipo === "CORO" ? "refrao" : "estrofe",
+            linhas: bloco.linhas
         });
     });
     return lista;
+}
+
+function criarLinha(texto, classeExtra) {
+    const div = document.createElement("div");
+    div.className = classeExtra ? `linha ${classeExtra}` : "linha";
+    div.textContent = texto;
+    return div;
 }
 
 function ajustarTamanho() {
@@ -159,7 +158,7 @@ function getIndiceEstrofeAtual() {
 }
 
 function getTotalEstrofes() {
-    return hino.estrofes.length
+    return hino.blocos.filter(bloco => bloco.tipo === "ESTROFE").length;
 }
 
 function ajustarTitulo() {
