@@ -45,4 +45,16 @@ class ActuatorAndRootTests {
 	void beansIsNotFound() throws Exception {
 		mockMvc.perform(get("/actuator/beans")).andExpect(status().isNotFound());
 	}
+
+	@Test
+	void rootIsNotFound() throws Exception {
+		mockMvc.perform(get("/")).andExpect(status().isNotFound());
+	}
+
+	@Test
+	void oldStaticFilesAreNotFound() throws Exception {
+		mockMvc.perform(get("/index.html")).andExpect(status().isNotFound());
+		mockMvc.perform(get("/script.js")).andExpect(status().isNotFound());
+		mockMvc.perform(get("/style.css")).andExpect(status().isNotFound());
+	}
 }
