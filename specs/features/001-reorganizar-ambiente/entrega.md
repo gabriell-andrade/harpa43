@@ -1,6 +1,6 @@
 # Entrega — Feature 001: Reorganizar projeto e ambiente local
 
-**Status:** Entregue na `dev`, aguardando teste do Gerente (Portão 3)
+**Status:** Aprovada pelo Gerente (Portão 3)
 
 ## O que mudou
 - O backend agora vive em `backend/` (histórico do Git preservado). O front estático continua servido pelo backend; `frontend/` nasce com um README e recebe o React na feature 003.
