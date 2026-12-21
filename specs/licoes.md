@@ -24,5 +24,7 @@ Todos os agentes leem este arquivo antes de começar; o po atualiza no fim de ca
 - Testar a checagem de portas em ordem: conferir a porta do backend antes de subir o banco, para não deixar o banco no ar à toa. (feature 001, defeito corrigido)
 
 ## devops
+- O devops recusa editar `CLAUDE.md` quando o pedido vem de outro agente (só do po ou do Gerente). Tarefas que editam `CLAUDE.md` devem ser pedidas pelo po diretamente (AVULSO) ou feitas pelo po. (feature 003, T08)
+- Agentes não leem `.env*`, nem o `.env.example`: variável nova no `.env.example` precisa ser pedida ao Gerente ou escrita com o conteúdo completo conhecido, nunca com Write às cegas. (feature 003)
 - Script que decide se um processo "é deste projeto" deve olhar os processos ancestrais e o `.dev/pids`, e comparar a pasta com `\` no final (para não casar com `harpa43-old`). Sempre validar rodando `.\dev` duas vezes seguidas. (feature 001)
 - Um agente devops travou numa tarefa longa; dividir o trabalho em passos menores e commitar por tarefa reduz o prejuízo. (feature 001)

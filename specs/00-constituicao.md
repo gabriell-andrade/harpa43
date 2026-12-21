@@ -5,18 +5,21 @@
 | Camada | Tecnologia | Situação |
 |---|---|---|
 | Backend | Java 21, Spring Boot 4.0.5, Maven (`mvnw`) | existe |
-| Frontend | React + TypeScript (Vite) | a criar (feature 003) |
-| Banco | PostgreSQL | a criar (feature 001) |
-| Migrations | Flyway | a criar (feature 001) |
-| Testes backend | JUnit 5 + Spring Boot Test (MockMvc) | existe (só `contextLoads`) |
-| Testes frontend | Vitest + Testing Library | a definir no plano da 003 |
-| Ambiente local | Docker Compose (banco) + scripts `.\dev`, `.\dev-stop`, `.\dev-logs` | a criar (feature 001) |
+| Frontend | React 19 + TypeScript (Vite), tela única, ESLint | existe (feature 003) |
+| Banco | PostgreSQL 17 (Docker) | existe (feature 001) |
+| Migrations | Flyway | existe (features 001 e 002) |
+| Acesso a dados | JdbcClient (Spring JDBC) | existe (feature 002) |
+| Testes backend | JUnit 5 + Spring Boot Test (MockMvc) + Testcontainers | existe |
+| Testes frontend | Vitest + Testing Library (jsdom) | existe (feature 003) |
+| Ambiente local | Docker Compose (banco) + scripts `.\dev`, `.\dev-stop`, `.\dev-logs` (em `scripts/`) | existe (features 001 e 003) |
+| Portas padrão | backend 8043, Postgres 5443, front 5143 (configuráveis pelo `.env`) | existe |
 
 ## Arquitetura
 
-- **Monorepo** com duas pastas: `backend/` (Spring Boot) e `frontend/` (React). Hoje o backend está na raiz e será movido na feature 001.
+- **Monorepo** com duas pastas: `backend/` (Spring Boot) e `frontend/` (React).
 - Backend em camadas: `controller` → `service` → `repository` → banco. Injeção por construtor.
-- O front consome a API REST do backend; nada de HTML estático servido pelo Spring depois da migração.
+- O front consome a API REST do backend; o backend não serve HTML (desde a feature 003). Em desenvolvimento o front roda no Vite e usa proxy para a API; como o app é publicado na igreja será definido em uma feature própria.
+- O backend expõe só `/actuator/health`.
 - Dados dos hinos vêm do banco. A importação da fonte externa é uma camada separada (importador), para o domínio não conhecer o formato da fonte.
 - Hino = metadados (número, título) + blocos ordenados, cada um com tipo (estrofe ou coro). Há hinos sem coro e hinos com coros diferentes.
 - A arquitetura do front não pode impedir, no futuro, separar a tela do operador da tela de projeção.
@@ -32,7 +35,7 @@
 7. O importador é idempotente (reexecutar não duplica hinos) e valida os dados antes de gravar.
 8. Regra de negócio com teste automatizado; a lógica de montar os slides é função pura testada.
 9. Segredos só no `.env` (fora do Git).
-10. Código em inglês; documentação e specs em português. (Exceção herdada: o domínio atual usa termos em português — `Hino`, `estrofes` — a nomenclatura final é definida no plano da feature 002.)
+10. Código em inglês; documentação e specs em português. Por dentro, domínio, tabelas e colunas em inglês (`hymn`, `hymn_block`, `VERSE`/`CHORUS`); a API pública fica em português (`/hinos/{numero}`, `titulo`, `blocos`, `ESTROFE`/`CORO`), por ser o vocabulário do produto e o contrato do front (decisão da feature 002).
 
 ## Riscos aceitos
 
