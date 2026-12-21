@@ -30,7 +30,7 @@ Substituir o front estático (HTML/CSS/JS puro) por um app React + TypeScript em
    - depois de carregar um hino com sucesso, o foco sai do campo, para que Espaço e setas já naveguem;
    - a fonte é recalculada ao redimensionar a janela e ao entrar ou sair da tela cheia;
    - sem `console.log` de depuração.
-6. Hino não encontrado (404) ou número inválido (400): a mensagem de erro **não bloqueia a tela** (nada de `alert`, que apareceria no telão); aparece discretamente na barra inferior com o `detail` devolvido pela API, e o hino que estava projetado continua na tela (ver pergunta 2). Campo vazio também mostra uma mensagem, sem chamar a API.
+6. Hino não encontrado (404) ou número inválido (400): a mensagem de erro **não bloqueia a tela** (nada de `alert`, que apareceria no telão); aparece discretamente na barra inferior, centralizada entre o botão de tela cheia e o campo de busca, com o `detail` devolvido pela API, **sem deslocar o campo de número nem o botão Buscar** (a mensagem aparecendo ou sumindo não muda a posição de nenhum controle; ajuste pedido pelo Gerente no Portão 3), e o hino que estava projetado continua na tela (ver pergunta 2). Campo vazio também mostra uma mensagem, sem chamar a API.
 7. A organização do código separa a lógica de slides e de estado dos componentes visuais, de modo que a feature 006 (tela do operador separada da tela de projeção) não exija reescrita.
 8. O front estático sai do backend (`index.html`, `script.js`, `style.css` em `backend/src/main/resources/static`) quando o React estiver funcionando (ver pergunta 1); o `GET /` do backend deixa de servir a tela.
 9. O actuator entra no backend com **somente `health` exposto** (`/actuator/health`), como combinado na 001, e o `.\dev` espera esse endpoint para saber que o backend subiu.
@@ -41,7 +41,7 @@ Substituir o front estático (HTML/CSS/JS puro) por um app React + TypeScript em
 - [ ] `.\dev` sobe tudo e a tela abre em http://localhost:5143; buscar 7 e 467 mostra título, estrofes e coros na mesma ordem e com o mesmo contador de hoje.
 - [ ] Buscar com Enter funciona; depois de buscar, Espaço e setas navegam; com o foco no campo, Espaço e setas não trocam de slide.
 - [ ] O tamanho da fonte se ajusta ao redimensionar a janela e ao entrar e sair da tela cheia, sem quebrar o texto fora da tela.
-- [ ] Buscar 9999 e `abc` mostra a mensagem da API na barra inferior, sem `alert`, e o hino anterior continua na tela.
+- [ ] Buscar 9999 e `abc` mostra a mensagem da API na barra inferior, centralizada, sem `alert`, e o hino anterior continua na tela; o campo de número e o botão Buscar não se mexem quando a mensagem aparece ou some, nem com uma mensagem longa.
 - [ ] Os testes da sequência de slides e do contador passam (com coro depois de cada estrofe, sem coro, vários coros, limites); `npm test` e `npm run lint` passam; `npm run build` gera o app.
 - [ ] Não há `dangerouslySetInnerHTML` nem `innerHTML` no código do front.
 - [ ] `GET http://localhost:8043/actuator/health` retorna `UP` e nenhum outro endpoint do actuator está exposto.
