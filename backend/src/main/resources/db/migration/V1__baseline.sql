@@ -1,0 +1,5 @@
+-- V1 baseline (feature 001).
+-- Esta migration contém apenas comentário, sem DDL. Serve para provar que o
+-- Flyway roda e registra a versão 1 no flyway_schema_history ao subir o backend.
+-- O schema de hinos nasce na feature 002, em migrations posteriores (V2+).
+-- Nunca edite esta migration depois de aplicada; crie uma nova.
