@@ -1,6 +1,6 @@
 # Entrega — Feature 004: Importar os 640 hinos de uma fonte externa
 
-**Status:** Entregue na `dev`, aguardando teste do Gerente (Portão 3)
+**Status:** Aprovada pelo Gerente (Portão 3). Do teste saíram dois pedidos novos: hinos longos divididos em partes (feature 005) e revisão das letras e do português (feature 006).
 
 ## O que mudou
 - Os **640 hinos** da Harpa agora estão no banco, importados do arquivo `data/hinos-v3.json` (fonte Adonias1992, versão fixa no commit 9cca3c0, versionado no Git com `data/README.md` de origem).
