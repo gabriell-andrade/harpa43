@@ -56,17 +56,17 @@ if (-not $jar) { Fail 'Jar do backend nao encontrado em backend\target.' }
 # 5. Importacao (primeiro plano)
 $report = Join-Path $DevDir 'importacao-hinos.md'
 $ilog = Join-Path $DevDir 'importar-hinos.log'
-if (Test-Path $report) { Remove-Item $report -Force }
+$corr = Join-Path $Root 'data\correcoes.json'
+if (Test-Path -LiteralPath $ilog) { Remove-Item -LiteralPath $ilog -Force }
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 Write-Host 'Importando...'
+# O relatorio fixo (.dev\importacao-hinos.md) NAO e apagado: so o importador o troca, quando ha mudanca.
 & $java '-Dfile.encoding=UTF-8' '-Dstdout.encoding=UTF-8' -jar $jar.FullName `
-    '--spring.profiles.active=import' "--harpa.import.file=$file" "--harpa.import.report=$report" "--logging.file.name=$ilog" '--logging.threshold.console=OFF'
+    '--spring.profiles.active=import' "--harpa.import.file=$file" "--harpa.import.report=$report" "--harpa.import.corrections=$corr" "--harpa.import.report-dir=$DevDir" "--logging.file.name=$ilog" '--logging.threshold.console=OFF'
 $jc = $LASTEXITCODE
 
 # 6. Resultado
 if ($jc -eq 0) { exit 0 }
-if (-not (Test-Path $report)) {
-    Write-Host "Falha ao iniciar o importador. Veja .dev\importar-hinos.log" -ForegroundColor Red
-    if (Test-Path $ilog) { Select-String -Path $ilog -Pattern 'ERROR|Caused by' | Select-Object -Last 8 | ForEach-Object { $_.Line } }
-}
+Write-Host "A importacao terminou com codigo $jc. Veja .dev\importar-hinos.log e .dev\importacao-hinos.md" -ForegroundColor Red
+if (Test-Path $ilog) { Select-String -Path $ilog -Pattern 'ERROR|Caused by' | Select-Object -Last 8 | ForEach-Object { $_.Line } }
 exit $jc

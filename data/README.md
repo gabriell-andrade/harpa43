@@ -32,6 +32,14 @@ Nenhuma licença declarada na fonte. O uso foi aceito pelo Gerente (repositório
 ## Como reimportar
 Com o banco no ar (`.\dev`), rode `.\importar-hinos`. O comando é repetível: hinos sem mudança não são reescritos. O relatório fica em `.dev/importacao-hinos.md` (fora do Git).
 
+## Camada de correções (feature 006)
+A fonte nunca é editada à mão. As correções ficam em arquivos próprios, versionados, e o importador as aplica na ordem: leitura da fonte, limpeza, correções de trecho, expansão do coro.
+- `correcoes.json`: correções de trecho (`de` → `para`, com ocorrência na linha), títulos finais e achados aceitos como estão. O arquivo é escrito pelo `.\revisar-letras` a partir das decisões do Gerente; não edite à mão. Se não existir, o `.\importar-hinos` importa sem correções e avisa no relatório.
+- `formas-antigas.txt`: palavras aceitas em todos os hinos (grafias de época, tratamento antigo, apóstrofos). Uma por linha, `#` comenta. As decisões "forma antiga" da revisão entram na seção `# acrescentadas na revisão`.
+- `dicionario/`: dicionário pt-BR Hunspell (VERO), usado só pela revisão para achar erros de ortografia; ver `dicionario/README.md` (origem, commit, SHA-256, licença).
+
+Fluxo: `.\revisar-letras` (gera `.dev/revisao/lote-atual.md`; o Gerente preenche as decisões; rodar de novo incorpora o lote e gera o próximo; `-SoIncorporar` só incorpora) e depois `.\importar-hinos` para levar as correções ao banco. Nenhum dos dois baixa nada; só o importar precisa do banco no ar.
+
 ## Como trocar de versão
 1. Baixar o arquivo de outro commit da fonte (URL fixa com o novo hash do commit) para `data\hinos-v3.json`.
 2. Atualizar este README (commit, data, tamanho, SHA-256, número de registros).
