@@ -10,25 +10,27 @@ App para o operador projetar a letra dos hinos da Harpa Cristã nas TVs da igrej
 O projeto usa a **squad SDD** descrita nas instruções globais do Gerente.
 
 ## Estado atual
-Protótipo na raiz (Spring Boot + front estático). A feature 001 vai reorganizar em `backend/` e `frontend/` com Postgres, Flyway e Docker Compose. Os comandos abaixo valem para o estado atual e serão atualizados na 001.
+Backend (Spring Boot, Java 21) em `backend/`, com Postgres, Flyway e Docker Compose. O front estático é servido pelo backend; `frontend/` fica vazio até a feature 003.
 
 ## Comandos
 
-Saída de testes em arquivo dentro de `.dev/` (pasta fora do Git), lendo só o resumo.
+Saída de testes em arquivo dentro de `.dev/` (pasta fora do Git), lendo só o resumo. No Windows, invoque pelo PowerShell (`powershell -Command ".\dev"`); `cmd.exe /c` trava no shell dos agentes.
 
 | O quê | Comando | Situação |
 |---|---|---|
-| Subir o backend (com front estático) | `./mvnw spring-boot:run` (porta 8080; `-Dspring-boot.run.arguments=--server.port=8081` para outra) | testado |
-| Build | `./mvnw -q package -DskipTests` | [CONFIRMAR] |
-| Testes backend | `./mvnw -q test > .dev/test.log 2>&1` | testado |
+| Ambiente local: subir | `.\dev` (`-NoBrowser` para não abrir o navegador) | testado |
+| Ambiente local: parar | `.\dev-stop` (`-KeepDb` mantém o banco no ar) | testado |
+| Ambiente local: logs | `.\dev-logs` (backend) ou `.\dev-logs db` | testado |
+| Subir só o banco | `docker compose up -d --wait db` | testado |
+| Migrations | automáticas (Flyway) ao subir o backend | testado |
+| Build backend | `cd backend; .\mvnw -q package -DskipTests` | testado |
+| Testes backend | `cd backend; .\mvnw -q test > ..\.dev\test.log 2>&1` | testado |
 | Lint backend | — não configurado | [CONFIRMAR] |
-| Subir banco | `docker compose up -d` | [CONFIRMAR] feature 001 |
-| Migrations | automáticas (Flyway) ao subir o backend | [CONFIRMAR] feature 001 |
 | Frontend: instalar, dev, build, testes, lint | `npm install`, `npm run dev`, `npm run build`, `npm test`, `npm run lint` | [CONFIRMAR] feature 003 |
-| Ambiente local | `.\dev`, `.\dev-stop`, `.\dev-logs` | [CONFIRMAR] feature 001 |
 
-Ferramentas na máquina: Java 21, Docker 29 e Node 26.
+Portas padrão: backend 8043, Postgres 5443, front 5143 (a partir da 003). Todas configuráveis pelo `.env` (modelo: `.env.example`). Logs em `.dev/`. Ferramentas na máquina: Java 21, Docker 29 e Node 26.
 
 ## Particularidades
-- A porta 8080 pode estar ocupada por outro processo local; confira antes de subir.
+- Testes de integração usam Testcontainers: o Docker precisa estar ligado.
+- Mudar a senha no `.env` não altera o usuário de um volume do Postgres já criado; para a nova senha valer, é preciso recriar o volume (apaga os dados locais).
 - Segredos só no `.env` (fora do Git).
