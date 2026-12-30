@@ -13,7 +13,7 @@ Cada item vira uma feature (`specs/features/NNN-nome/`) quando o Gerente escolhe
 | 004 importar os 640 hinos | aprovada |
 | 005 hinos longos divididos em partes | aprovada (2026-12-21) |
 | 006 revisão das letras e do português | desfeita a pedido do Gerente (2026-12-30), trocada pela 007. |
-| **007 trocar a fonte dos hinos** | entregue na `dev`, aguardando o teste do Gerente (Portão 3). Fonte DanielLiberato. |
+| **007 trocar a fonte dos hinos** | aprovada (2026-12-30). Fonte DanielLiberato. |
 
 ## Itens que viraram spec
 

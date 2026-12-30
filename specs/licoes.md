@@ -14,6 +14,7 @@ Todos os agentes leem este arquivo antes de começar; o po atualiza no fim de ca
 - O Gerente responde pelo número do roteiro e das perguntas. No Portão 3, numerar o roteiro de teste e deixar a aprovação como pergunta própria e separada (ele pode responder "3." e "5." sobre itens do roteiro e a aprovação ficar em aberto, como na 004). Perguntar sempre: "aprova?" à parte. (feature 004)
 
 - Antes de propor correção manual de dados importados, comparar a qualidade de fontes alternativas por contagens; na 006 a ferramenta de revisão foi construída e desfeita porque trocar a fonte resolvia melhor. (feature 007, Gerente)
+- Pesquisa de fonte de dados ou API é do `tech-lead` e fica em `specs/pesquisas/`; não usar agente genérico. (feature 007)
 
 ## tech-lead
 

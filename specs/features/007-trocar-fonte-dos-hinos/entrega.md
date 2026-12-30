@@ -13,7 +13,7 @@ Mudanças de estrutura: os hinos 32, 50, 134, 173, 290, 330, 525 e 559 ficaram c
 - CA-05 ✅ Coro depois de cada estrofe.
 - CA-06 ✅ Lista de mudanças de estrutura só com números.
 - CA-07 ✅ Erro com mensagem em português e banco intacto.
-- CA-08 ⏳ Conferência do Gerente na tela.
+- CA-08 ✅ Conferido e aprovado pelo Gerente (2026-12-30). Observação no hino 32: os refrões parecem estar juntos (ver `specs/pendencias.md`).
 
 ## Como testar
 O app fica em http://localhost:5143. Digite o número do hino e passe pelas estrofes.
@@ -28,7 +28,7 @@ O app fica em http://localhost:5143. Digite o número do hino e passe pelas estr
 - A fonte ainda tem erros de texto; eles não foram revisados.
 - O log do banco de dados pode registrar uma linha de hino se uma gravação falhar.
 - Desfazer esta feature exige reimportar o texto antigo e tratar a mudança V4 do banco.
-- Pendente: atualizar o `CLAUDE.md` (T08), que ainda cita a fonte antiga.
+- `CLAUDE.md` atualizado pelo po com autorização do Gerente (T08).
 
 ## Lições registradas
 - po: comparar fontes alternativas antes de propor correção manual.

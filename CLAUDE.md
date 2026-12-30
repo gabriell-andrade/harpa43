@@ -13,9 +13,9 @@ O projeto usa a **squad SDD** descrita nas instruções globais do Gerente.
 ## Estado atual
 Backend (Spring Boot, Java 21) em `backend/`, com Postgres, Flyway e Docker Compose. Front React + TypeScript (Vite) em `frontend/`, tela única de projeção para o telão, em http://localhost:5143; ele fala com o backend pelo proxy do Vite (`/hinos` e `/actuator`). O backend não serve mais tela: `GET /` na 8043 retorna 404. O backend expõe só `/actuator/health`.
 
-Os 640 hinos vêm do arquivo `data/hinos-v3.json` (fonte Adonias1992, versão fixa no commit 9cca3c0, versionado no Git com `data/README.md` de origem), importado para o banco pelo importador do backend (pacote `importer/`, perfil `import`). O importador é idempotente (upsert por número do hino) e gera o relatório `.dev/importacao-hinos.md` (fora do Git).
+Os 640 hinos vêm do arquivo `data/harpa_crista_640_hinos.json` (fonte DanielLiberato, versão fixa no commit e8ff5ca, versionado no Git com `data/README.md` de origem), importado para o banco pelo importador do backend (pacote `importer/`, perfil `import`). O importador é idempotente (upsert por número do hino) e remove do banco, na mesma transação, todo hino que não foi importado da fonte (inclusive o rejeitado na validação). O relatório `.dev/importacao-hinos.md` (fora do Git) não traz letras, só números, contagens e posições; execução que muda algo guarda também uma cópia datada em `.dev/importacao/`.
 
-Os hinos agora ficam no Postgres: a migration Flyway V2 cria as tabelas `hymn` e `hymn_block` e a V3 faz o seed dos hinos 7 e 467. A API `GET /hinos/{numero}` devolve o hino com seus blocos; erros saem em ProblemDetail (404 se não existe, 400 se o número é inválido). O Lombok foi removido do backend.
+Os hinos agora ficam no Postgres: a migration Flyway V2 cria as tabelas `hymn` e `hymn_block` , a V3 faz o seed dos hinos 7 e 467 e a V4 apaga esse seed quando não há outro hino, então banco novo fica vazio até rodar `.\importar-hinos`. A API `GET /hinos/{numero}` devolve o hino com seus blocos; erros saem em ProblemDetail (404 se não existe, 400 se o número é inválido). O Lombok foi removido do backend.
 
 A projeção divide blocos com mais de 8 linhas em partes na exibição (função pura `splitLines`, constante `MAX_LINES_PER_SLIDE = 8`, indicador de parte ao lado do contador); banco, API e importador não mudaram.
 
@@ -45,9 +45,9 @@ Portas padrão: backend 8043, Postgres 5443, front 5143. Todas configuráveis pe
 ## Particularidades
 - Testes de integração usam Testcontainers: o Docker precisa estar ligado.
 - O app precisa de Node (front) além de Java e Docker até existir uma feature de publicação; hoje não há build servido pelo backend.
-- Agentes não imprimem nem copiam letras reais dos hinos (nem em relatórios ou testes): testes usam arquivos fictícios com letras inventadas, e a validação do arquivo real é por consultas de contagem e estrutura. Para restaurar a fonte, `git checkout -- data/hinos-v3.json`.
+- Agentes não imprimem nem copiam letras reais dos hinos (nem em relatórios ou testes): testes usam arquivos fictícios com letras inventadas, e a validação do arquivo real é por consultas de contagem e estrutura. Para restaurar a fonte, `git checkout -- data/harpa_crista_640_hinos.json`.
 - A saída do `.\importar-hinos` capturada em arquivo pode mostrar acentos corrompidos (o relatório e o resumo no terminal interativo saem corretos); ver `specs/pendencias.md`.
-- Setup do zero (clone novo): `.\dev` para subir o ambiente e depois `.\importar-hinos` para carregar os 640 hinos; sem a importação o banco só tem os hinos 7 e 467 (migration V3).
+- Setup do zero (clone novo): `.\dev` para subir o ambiente e depois `.\importar-hinos` para carregar os 640 hinos; antes da importação o banco fica vazio e todo número devolve 404.
 - O coro é gravado como blocos explícitos expandidos (o mesmo coro aparece em várias cópias no banco); mexer no texto de um coro exige tratar as cópias juntas (ver constituição).
 - Ordem das próximas features e situação de cada uma: `specs/backlog.md`.
 - No front, a letra é sempre texto puro: o lint barra `innerHTML`, `dangerouslySetInnerHTML` e `console`.
