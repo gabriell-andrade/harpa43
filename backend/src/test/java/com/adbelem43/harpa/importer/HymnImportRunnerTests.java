@@ -65,7 +65,7 @@ class HymnImportRunnerTests {
 
 	@Test
 	void missingFileExitsWithOne() {
-		var properties = new ImportProperties("nao-existe.json", reportFile.resolveSibling("falha.md").toString(), null, null);
+		var properties = new ImportProperties("nao-existe.json", reportFile.resolveSibling("falha.md").toString());
 		var failing = new HymnImportRunner(service, properties, importExit, context);
 
 		assertThat(failing.execute()).isEqualTo(1);
@@ -75,49 +75,16 @@ class HymnImportRunnerTests {
 	@Test
 	void unexpectedExceptionExitsWithOne() {
 		var brokenService = mock(HymnImportService.class);
-		when(brokenService.importFile(any(), any(), any())).thenThrow(new SourceReadException("boom"));
-		var broken = new HymnImportRunner(brokenService, new ImportProperties("x.json", "y.md", null, null), importExit, context);
+		when(brokenService.importFile(any(), any())).thenThrow(new SourceReadException("boom"));
+		var broken = new HymnImportRunner(brokenService, new ImportProperties("x.json", "y.md"), importExit, context);
 
 		assertThat(broken.execute()).isEqualTo(1);
 	}
 
 	@Test
-	void withReportDirKeepsHistoryAndDoesNotRewriteWhenNothingChanged() throws IOException {
-		Path dir = Files.createTempDirectory("harpa-import-history");
-		Path fixed = dir.resolve("fixo.md");
-		var properties = new ImportProperties(FICTITIOUS.toString(), fixed.toString(),
-				Paths.get("src", "test", "resources", "importer", "correcoes-ficticias.json").toAbsolutePath()
-						.toString(),
-				dir.toString());
-		var withHistory = new HymnImportRunner(service, properties, importExit, context);
-
-		assertThat(withHistory.execute()).isZero();
-		assertThat(fixed).exists();
-		String firstFixed = Files.readString(fixed);
-		try (var files = Files.list(dir.resolve("importacao"))) {
-			assertThat(files.toList()).hasSize(1);
-		}
-
-		// segunda execução: nada mudou no banco; o relatório (sem mudança) vai para o histórico, o fixo fica
-		assertThat(withHistory.execute()).isZero();
-		try (var files = Files.list(dir.resolve("importacao"))) {
-			assertThat(files.toList()).hasSize(2);
-		}
-		assertThat(Files.readString(fixed)).isEqualTo(firstFixed);
-
-		// terceira: igual à segunda (fora a data), nada novo é gravado
-		assertThat(withHistory.execute()).isZero();
-		try (var files = Files.list(dir.resolve("importacao"))) {
-			assertThat(files.toList()).hasSize(2);
-		}
-		assertThat(Files.readString(fixed)).isEqualTo(firstFixed);
-		assertThat(firstFixed).contains("## Correções").contains("Aplicadas:");
-	}
-
-	@Test
 	void missingParametersExitWithTwo() {
-		var noFile = new HymnImportRunner(service, new ImportProperties(null, "r.md", null, null), importExit, context);
-		var noReport = new HymnImportRunner(service, new ImportProperties("x.json", " ", null, null), importExit, context);
+		var noFile = new HymnImportRunner(service, new ImportProperties(null, "r.md"), importExit, context);
+		var noReport = new HymnImportRunner(service, new ImportProperties("x.json", " "), importExit, context);
 
 		assertThat(noFile.execute()).isEqualTo(2);
 		assertThat(noReport.execute()).isEqualTo(2);
@@ -125,7 +92,7 @@ class HymnImportRunnerTests {
 
 	@Test
 	void runDelegatesTheExitCodeToImportExit() {
-		var noFile = new HymnImportRunner(service, new ImportProperties("", "", null, null), importExit, context);
+		var noFile = new HymnImportRunner(service, new ImportProperties("", ""), importExit, context);
 
 		noFile.run(null);
 
