@@ -5,7 +5,7 @@ App para o operador projetar a letra dos hinos da Harpa Cristã nas TVs da igrej
 - Constituição (stack, arquitetura, princípios): [specs/00-constituicao.md](specs/00-constituicao.md)
 - Visão do produto: [specs/01-visao-produto.md](specs/01-visao-produto.md)
 - Lições aprendidas: [specs/licoes.md](specs/licoes.md)
-- Pendências e itens adiados (todos leem antes de começar; o po confere ao fechar cada feature): [specs/pendencias.md](specs/pendencias.md)
+- Pendências e itens adiados (todos leem antes de começar; o po confere ao fechar cada feature): [specs/backlog.md](specs/backlog.md)
 - Features: `specs/features/NNN-nome/` (`spec.md`, `plan.md`, `tasks.md`)
 
 O projeto usa a **squad SDD** descrita nas instruções globais do Gerente.
@@ -46,7 +46,6 @@ Portas padrão: backend 8043, Postgres 5443, front 5143. Todas configuráveis pe
 - Testes de integração usam Testcontainers: o Docker precisa estar ligado.
 - O app precisa de Node (front) além de Java e Docker até existir uma feature de publicação; hoje não há build servido pelo backend.
 - Agentes não imprimem nem copiam letras reais dos hinos (nem em relatórios ou testes): testes usam arquivos fictícios com letras inventadas, e a validação do arquivo real é por consultas de contagem e estrutura. Para restaurar a fonte, `git checkout -- data/harpa_crista_640_hinos.json`.
-- A saída do `.\importar-hinos` capturada em arquivo pode mostrar acentos corrompidos (o relatório e o resumo no terminal interativo saem corretos); ver `specs/pendencias.md`.
 - Setup do zero (clone novo): `.\dev` para subir o ambiente e depois `.\importar-hinos` para carregar os 640 hinos; antes da importação o banco fica vazio e todo número devolve 404.
 - O coro é gravado como blocos explícitos expandidos (o mesmo coro aparece em várias cópias no banco); mexer no texto de um coro exige tratar as cópias juntas (ver constituição).
 - Ordem das próximas features e situação de cada uma: `specs/backlog.md`.
