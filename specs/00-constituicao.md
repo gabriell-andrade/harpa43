@@ -12,7 +12,7 @@
 | Testes backend | JUnit 5 + Spring Boot Test (MockMvc) + Testcontainers | existe |
 | Testes frontend | Vitest + Testing Library (jsdom) | existe (feature 003) |
 | Ambiente local | Docker Compose (banco) + scripts `.\dev`, `.\dev-stop`, `.\dev-logs` (em `scripts/`) | existe (features 001 e 003) |
-| Importador de hinos | Perfil `import` do backend (pacote `importer/`), fonte `data/hinos-v3.json`, comando `.\importar-hinos` | existe (feature 004) |
+| Importador de hinos | Perfil `import` do backend (pacote `importer/`), fonte `data/harpa_crista_640_hinos.json` (ver `data/README.md`), comando `.\importar-hinos` | existe (features 004 e 007) |
 | Portas padrão | backend 8043, Postgres 5443, front 5143 (configuráveis pelo `.env`) | existe |
 
 ## Arquitetura
@@ -22,9 +22,9 @@
 - O front consome a API REST do backend; o backend não serve HTML (desde a feature 003). Em desenvolvimento o front roda no Vite e usa proxy para a API; como o app é publicado na igreja será definido em uma feature própria.
 - O backend expõe só `/actuator/health`.
 - Dados dos hinos vêm do banco. A importação da fonte externa é uma camada separada (importador), para o domínio não conhecer o formato da fonte.
-- Hino = metadados (número, título) + blocos ordenados, cada um com tipo (estrofe ou coro). Há hinos sem coro e hinos com coros diferentes.
-- O coro é gravado como **bloco explícito, na ordem de exibição**, e o importador o expande: o coro vigente se repete depois de cada estrofe seguinte, até surgir outro coro; linhas soltas entre dois coros viram continuação do coro (decisões da 002 e da 004). Por isso o mesmo coro aparece em várias cópias no banco, e quem mexe no texto (correções, revisão) deve tratar as cópias juntas.
-- Em um banco novo (clone do zero), só existem os hinos 7 e 467 da migration V3 até rodar `.\importar-hinos`; o importador sobrescreve esses dois com a fonte.
+- Hino = metadados (número, título) + blocos ordenados, cada um com tipo (estrofe ou coro). Há hinos sem coro; a fonte atual tem no máximo um coro por hino, mas o modelo aceita coros diferentes.
+- O coro é gravado como **bloco explícito, na ordem de exibição**, e o importador o expande: o coro do hino vem depois da estrofe 1 e se repete depois de cada estrofe seguinte (decisões da 002, da 004 e da 007). Por isso o mesmo coro aparece em várias cópias no banco, e quem mexe no texto (correções, revisão) deve tratar as cópias juntas.
+- Um banco novo (clone do zero) fica **vazio** até rodar `.\importar-hinos`: a migration V4 apaga os hinos de exemplo 7 e 467 da V3 quando não há outro hino. O importador também remove do banco todo hino que não foi importado da fonte (feature 007).
 - **Limite de linhas por slide: 8** (decisão do Gerente na feature 005). Na exibição, um bloco com mais de 8 linhas é dividido em partes iguais (as maiores primeiro) pela função pura `splitLines`; o banco guarda sempre o bloco inteiro. O valor é a constante `MAX_LINES_PER_SLIDE` no front.
 - A arquitetura do front não pode impedir, no futuro, separar a tela do operador da tela de projeção.
 
@@ -43,7 +43,7 @@
 
 ## Riscos aceitos
 
-- **Direitos autorais das letras:** a Harpa Cristã (1922) é publicada pela CPAD. O Gerente decidiu não se preocupar com isso por enquanto; uso sem fins comerciais. Decisão da feature 004: o arquivo da fonte (`data/hinos-v3.json`, de um repositório do GitHub sem licença) é commitado no repositório do projeto, que é público; o Gerente conhece e aceita o risco.
+- **Direitos autorais das letras:** a Harpa Cristã (1922) é publicada pela CPAD. O Gerente decidiu não se preocupar com isso por enquanto; uso sem fins comerciais. Decisão da feature 004, mantida na 007: o arquivo da fonte (hoje `data/harpa_crista_640_hinos.json`, de um repositório do GitHub sem licença declarada) é commitado no repositório do projeto, que é público; o Gerente conhece e aceita o risco. O arquivo da fonte antiga e o texto de exemplo da migration V3 continuam no histórico do Git.
 
 ## Fora do escopo (por enquanto)
 
