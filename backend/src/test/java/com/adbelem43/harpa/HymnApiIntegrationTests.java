@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -12,14 +13,26 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.adbelem43.harpa.repository.HymnWriteRepository;
 
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest
 @AutoConfigureMockMvc
+@Transactional
 class HymnApiIntegrationTests {
 
 	@Autowired
 	private MockMvc mockMvc;
+
+	@Autowired
+	private HymnWriteRepository writeRepository;
+
+	@BeforeEach
+	void insertFictitiousHymn() {
+		writeRepository.save(HymnFixtures.hymn7());
+	}
 
 	@Test
 	void returnsHymn7WithEightAlternatingBlocks() throws Exception {
@@ -27,7 +40,7 @@ class HymnApiIntegrationTests {
 				.andExpect(status().isOk())
 				.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
 				.andExpect(jsonPath("$.numero").value(7))
-				.andExpect(jsonPath("$.titulo").value("Cristo Cura Sim!"))
+				.andExpect(jsonPath("$.titulo").value(HymnFixtures.hymn7().title()))
 				.andExpect(jsonPath("$.blocos.length()").value(8))
 				.andExpect(jsonPath("$.blocos[0].tipo").value("ESTROFE"))
 				.andExpect(jsonPath("$.blocos[1].tipo").value("CORO"))

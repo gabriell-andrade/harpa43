@@ -27,14 +27,14 @@ class HymnNormalizerTests {
 
     @Test
     void formaDoHino7ComAutoriaTituloELimpeza() {
-        var result = HymnNormalizer.normalize(hymn(7, "CRISTO CURA, SIM!",
+        var result = HymnNormalizer.normalize(hymn(7, "CANTO NOVO, SIM!",
                 v(1, "linha a1<br>linha a2", "", "linha a3", "linha a4"),
                 c("coro 1", "coro 2"),
                 v(2, "linha b1", "linha b2"),
                 v(3, "linha c1", "linha c2"),
                 v(4, "linha d1", "linha d2 \"'", "A.B.C.")));
         var n = (NormalizedHymn) result;
-        assertThat(n.hymn().title()).isEqualTo("Cristo Cura, Sim!");
+        assertThat(n.hymn().title()).isEqualTo("Canto Novo, Sim!");
         assertThat(n.hymn().blocks()).hasSize(8);
         assertThat(n.hymn().blocks().get(0).lines()).containsExactly("linha a1", "linha a2", "linha a3", "linha a4");
         assertThat(n.hymn().blocks().get(6).lines()).containsExactly("linha d1", "linha d2");
@@ -42,7 +42,7 @@ class HymnNormalizerTests {
         assertThat(n.authorshipKind()).isEqualTo(AuthorshipKind.OWN_LINE);
         assertThat(n.author()).isEqualTo("A.B.C.");
         assertThat(n.notes()).extracting(Note::type).contains("BR", "ASPAS_SOLTAS", "AUTORIA_OWN_LINE");
-        assertThat(n.originalTitle()).isEqualTo("CRISTO CURA, SIM!");
+        assertThat(n.originalTitle()).isEqualTo("CANTO NOVO, SIM!");
     }
 
     @Test

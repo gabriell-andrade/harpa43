@@ -39,14 +39,14 @@ class HymnControllerTests {
 				.andExpect(status().isOk())
 				.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
 				.andExpect(jsonPath("$.numero").value(7))
-				.andExpect(jsonPath("$.titulo").value("Cristo Cura Sim!"))
+				.andExpect(jsonPath("$.titulo").value(HymnFixtures.hymn7().title()))
 				.andExpect(jsonPath("$.blocos.length()").value(8))
 				.andExpect(jsonPath("$.blocos[0].tipo").value("ESTROFE"))
 				.andExpect(jsonPath("$.blocos[1].tipo").value("CORO"))
 				.andExpect(jsonPath("$.blocos[2].tipo").value("ESTROFE"))
 				.andExpect(jsonPath("$.blocos[7].tipo").value("CORO"))
-				.andExpect(jsonPath("$.blocos[0].linhas[0]").value("Contra os males deste mundo"))
-				.andExpect(jsonPath("$.blocos[1].linhas[0]").value("Cristo cura, sim"));
+				.andExpect(jsonPath("$.blocos[0].linhas[0]").value(HymnFixtures.hymn7().blocks().get(0).lines().get(0)))
+				.andExpect(jsonPath("$.blocos[1].linhas[0]").value(HymnFixtures.hymn7().blocks().get(1).lines().get(0)));
 	}
 
 	@Test

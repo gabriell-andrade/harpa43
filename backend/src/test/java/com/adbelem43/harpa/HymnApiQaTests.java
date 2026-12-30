@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.util.List;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -16,19 +17,31 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.adbelem43.harpa.model.BlockType;
 import com.adbelem43.harpa.model.Hymn;
 import com.adbelem43.harpa.model.HymnBlock;
+import com.adbelem43.harpa.repository.HymnWriteRepository;
 
-/** Testes de QA da feature 002: API ponta a ponta contra o banco com as migrations. */
+/** Testes de QA da feature 002: API ponta a ponta contra o banco com as migrations e hinos fictícios. */
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest
 @AutoConfigureMockMvc
+@Transactional
 class HymnApiQaTests {
 
 	@Autowired
 	private MockMvc mockMvc;
+
+	@Autowired
+	private HymnWriteRepository writeRepository;
+
+	@BeforeEach
+	void insertFictitiousHymns() {
+		writeRepository.save(HymnFixtures.hymn7());
+		writeRepository.save(HymnFixtures.hymn467());
+	}
 
 	private void assertFullHymn(Hymn expected) throws Exception {
 		var result = mockMvc.perform(get("/hinos/" + expected.number()))

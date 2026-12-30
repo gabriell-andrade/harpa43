@@ -27,24 +27,19 @@ class HymnRepositoryTests {
 	private HymnRepository repository;
 
 	@Autowired
+	private HymnWriteRepository writeRepository;
+
+	@Autowired
 	private JdbcClient jdbcClient;
 
 	@Test
-	void findsHymn7FromSeed() {
+	void findsHymnWithAllBlocks() {
+		writeRepository.save(HymnFixtures.hymn7());
+
 		Optional<Hymn> hymn = repository.findByNumber(7);
 
-		assertThat(hymn).isPresent();
-		assertThat(hymn.get().blocks()).hasSize(8);
-		assertThat(hymn.get()).isEqualTo(HymnFixtures.hymn7());
-	}
-
-	@Test
-	void findsHymn467FromSeed() {
-		Optional<Hymn> hymn = repository.findByNumber(467);
-
-		assertThat(hymn).isPresent();
-		assertThat(hymn.get().blocks()).hasSize(8);
-		assertThat(hymn.get()).isEqualTo(HymnFixtures.hymn467());
+		assertThat(hymn).contains(HymnFixtures.hymn7());
+		assertThat(hymn.orElseThrow().blocks()).hasSize(8);
 	}
 
 	@Test

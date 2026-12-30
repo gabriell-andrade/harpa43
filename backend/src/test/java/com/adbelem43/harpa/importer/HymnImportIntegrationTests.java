@@ -56,6 +56,9 @@ class HymnImportIntegrationTests {
 	void resetSchema() {
 		flyway.clean();
 		flyway.migrate();
+		// hinos fictícios que já estavam no banco antes da importação (a V4 deixa o banco vazio)
+		writeRepository.save(HymnFixtures.hymn7());
+		writeRepository.save(HymnFixtures.hymn467());
 	}
 
 	private long count(String sql) {

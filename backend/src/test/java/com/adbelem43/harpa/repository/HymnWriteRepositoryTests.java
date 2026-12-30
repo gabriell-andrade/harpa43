@@ -82,13 +82,14 @@ class HymnWriteRepositoryTests {
 
 	@Test
 	void listsNumbersAndCounts() {
-		long hymnsBefore = writeRepository.countHymns();
-		long blocksBefore = writeRepository.countBlocks();
+		writeRepository.save(hymn(90014, "Segundo", verse("z")));
+		long hymnsWithFirst = writeRepository.countHymns();
+		long blocksWithFirst = writeRepository.countBlocks();
 
 		writeRepository.save(hymn(90013, "Contagem", verse("a"), chorus("c")));
 
-		assertThat(writeRepository.findAllNumbers()).contains(7, 467, 90013).isSorted();
-		assertThat(writeRepository.countHymns()).isEqualTo(hymnsBefore + 1);
-		assertThat(writeRepository.countBlocks()).isEqualTo(blocksBefore + 2);
+		assertThat(writeRepository.findAllNumbers()).contains(90013, 90014).isSorted();
+		assertThat(writeRepository.countHymns()).isEqualTo(hymnsWithFirst + 1);
+		assertThat(writeRepository.countBlocks()).isEqualTo(blocksWithFirst + 2);
 	}
 }

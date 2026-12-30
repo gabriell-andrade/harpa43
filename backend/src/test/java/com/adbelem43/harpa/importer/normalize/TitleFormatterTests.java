@@ -8,14 +8,14 @@ class TitleFormatterTests {
 
     @Test
     void titulosSimples() {
-        var r = TitleFormatter.format("CRISTO CURA, SIM!");
-        assertThat(r.title()).isEqualTo("Cristo Cura, Sim!");
+        var r = TitleFormatter.format("CANTO NOVO, SIM!");
+        assertThat(r.title()).isEqualTo("Canto Novo, Sim!");
         assertThat(r.doubts()).isEmpty();
     }
 
     @Test
     void palavrasPequenasNoMeioFicamMinusculas() {
-        assertThat(TitleFormatter.format("SOBRE AS ONDAS DO MAR").title()).isEqualTo("Sobre as Ondas do Mar");
+        assertThat(TitleFormatter.format("SOBRE AS PEDRAS DO RIO").title()).isEqualTo("Sobre as Pedras do Rio");
     }
 
     @Test

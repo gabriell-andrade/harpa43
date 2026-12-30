@@ -18,11 +18,11 @@ class FlywayMigrationTests {
 	private JdbcTemplate jdbcTemplate;
 
 	@Test
-	void migrationsV1V2V3AppliedWithSuccess() {
+	void allMigrationsAppliedWithSuccess() {
 		List<Boolean> successes = jdbcTemplate.queryForList(
-				"select success from flyway_schema_history where version in ('1', '2', '3') order by installed_rank",
+				"select success from flyway_schema_history where version in ('1', '2', '3', '4') order by installed_rank",
 				Boolean.class);
-		assertThat(successes).containsExactly(true, true, true);
+		assertThat(successes).containsExactly(true, true, true, true);
 	}
 
 }
