@@ -67,7 +67,7 @@ $ilog = Join-Path $DevDir 'importar-hinos.log'
 if (Test-Path $report) { Remove-Item $report -Force }
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 Write-Host 'Importando...'
-& $java '-Dfile.encoding=UTF-8' '-Dstdout.encoding=UTF-8' -jar $jar.FullName `
+& $java '-Dfile.encoding=UTF-8' '-Dstdout.encoding=UTF-8' '-Dstderr.encoding=UTF-8' -jar $jar.FullName `
     '--spring.profiles.active=import' "--harpa.import.file=$file" "--harpa.import.report=$report" "--harpa.import.baseline=$baseline" "--logging.file.name=$ilog" '--logging.threshold.console=OFF'
 $jc = $LASTEXITCODE
 
