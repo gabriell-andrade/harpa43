@@ -8,8 +8,7 @@ import java.util.List;
 
 /**
  * DT-06: grupo de estrofe sem número logo depois de um coro é continuação do coro.
- * A sequência {@code c, v(null), c[, v(null), c...]} vira um único coro. A nota {@code FUSAO_CORO} guarda só a
- * quantidade de linhas fundidas (nunca o texto da letra).
+ * A sequência {@code c, v(null), c[, v(null), c...]} vira um único coro.
  */
 public final class GroupMerger {
 
@@ -30,7 +29,7 @@ public final class GroupMerger {
 
             if (previousIsChorus && unnumberedVerse) {
                 out.set(out.size() - 1, append(previous, group));
-                notes.add(new Note("FUSAO_CORO", String.valueOf(group.lines().size())));
+                notes.add(new Note("FUSAO_CORO", String.join(" / ", group.lines())));
                 afterMerge = true;
             } else if (previousIsChorus && afterMerge && group.kind() == SourceGroupKind.CHORUS) {
                 out.set(out.size() - 1, append(previous, group));
