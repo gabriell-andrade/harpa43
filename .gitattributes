@@ -2,4 +2,3 @@
 *.ps1 text eol=crlf
 *.cmd text eol=crlf
 data/hinos-v3.json -text
-data/dicionario/* -text
