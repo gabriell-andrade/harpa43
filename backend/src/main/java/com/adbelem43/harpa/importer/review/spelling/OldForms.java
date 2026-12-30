@@ -57,17 +57,6 @@ public final class OldForms {
      * repetir nenhuma palavra já presente no arquivo e sem mexer nas linhas existentes fora da seção.
      */
     public static void addToFile(Path file, Collection<String> newWords) throws IOException {
-        String content = renderWith(file, newWords);
-        if (content == null) {
-            return;
-        }
-        Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
-        Files.writeString(tmp, content, StandardCharsets.UTF_8);
-        Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
-    }
-
-    /** O conteúdo que {@link #addToFile} gravaria, ou nulo se não há nada a mudar. Não grava nada. */
-    public static String renderWith(Path file, Collection<String> newWords) throws IOException {
         List<String> lines = Files.isRegularFile(file) ? new ArrayList<>(Files.readAllLines(file,
                 StandardCharsets.UTF_8)) : new ArrayList<>();
         Set<String> known = new TreeSet<>(parse(lines));
@@ -90,7 +79,7 @@ public final class OldForms {
             }
         }
         if (header < 0 && section.isEmpty()) {
-            return null;
+            return;
         }
         List<String> out = new ArrayList<>(head);
         if (header < 0 && !out.isEmpty() && !out.get(out.size() - 1).isBlank()) {
@@ -98,7 +87,9 @@ public final class OldForms {
         }
         out.add(ADDED_SECTION);
         out.addAll(section);
-        return String.join("\n", out) + "\n";
+        Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
+        Files.writeString(tmp, String.join("\n", out) + "\n", StandardCharsets.UTF_8);
+        Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
     }
 
     static List<String> parse(List<String> lines) {
