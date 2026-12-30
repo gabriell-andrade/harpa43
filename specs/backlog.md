@@ -12,9 +12,8 @@ Cada item vira uma feature (`specs/features/NNN-nome/`) quando o Gerente escolhe
 | 003 front React/TypeScript | aprovada |
 | 004 importar os 640 hinos | aprovada |
 | 005 hinos longos divididos em partes | aprovada (2026-12-21) |
-| **006 revisão das letras e do português** | **spec em Rascunho** (Portão 1 aberto: 3 perguntas ao Gerente). Próxima. |
-
-Para retomar a 006: levar ao Gerente as perguntas em aberto e, com as respostas e a aprovação explícita, chamar o tech-lead.
+| 006 revisão das letras e do português | desfeita a pedido do Gerente (2026-12-30), trocada pela 007. |
+| **007 trocar a fonte dos hinos** | **spec aprovada** (2026-12-30). Fonte DanielLiberato. |
 
 ## Itens que viraram spec
 
