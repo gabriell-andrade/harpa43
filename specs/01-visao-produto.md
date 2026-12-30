@@ -15,8 +15,8 @@ O operador projeta qualquer hino da Harpa por número em segundos, sem erro.
 ## Funcionalidades principais (ordem de prioridade)
 1. Projetar um hino por número: título, estrofes e coro em sequência, navegação por teclado, tela cheia.
 2. Todos os 640 hinos disponíveis, importados de uma fonte externa (nada digitado à mão).
-3. Hinos longos divididos em partes, para leitura confortável na TV (feature 005, spec em rascunho).
-4. Letras revisadas, sem erros de digitação e respeitando a linguagem de época (feature 006, spec em rascunho).
+3. Hinos longos divididos em partes, para leitura confortável na TV (feature 005).
+4. Letras bem escritas, vindas de uma boa fonte, sem revisão manual hino a hino (feature 007; decisão do Gerente em 2026-12-30, no lugar da revisão da 006).
 5. Buscar por número e por título/trecho.
 6. Telas separadas de operador (controle) e projeção (TV).
 
