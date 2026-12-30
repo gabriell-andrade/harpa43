@@ -4,10 +4,11 @@ import com.adbelem43.harpa.importer.ImportReport.IgnoredHymn;
 import com.adbelem43.harpa.importer.ImportReport.UpdatedHymn;
 import com.adbelem43.harpa.importer.normalize.HymnNormalizer;
 import com.adbelem43.harpa.importer.normalize.NormalizedHymn;
-import com.adbelem43.harpa.importer.source.AdoniasV3Reader;
+import com.adbelem43.harpa.importer.source.SourceGroup;
+import com.adbelem43.harpa.importer.source.SourceGroupKind;
+import com.adbelem43.harpa.importer.source.SourceHymn;
 import org.junit.jupiter.api.Test;
 
-import java.nio.file.Paths;
 import java.time.OffsetDateTime;
 import java.util.List;
 
@@ -15,11 +16,21 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class ImportReportWriterTests {
 
+    private static SourceGroup verse(String... lines) {
+        return new SourceGroup(SourceGroupKind.VERSE, 1, List.of(lines));
+    }
+
+    private static SourceGroup chorus(String line) {
+        return new SourceGroup(SourceGroupKind.CHORUS, null, List.of(line));
+    }
+
     private static List<NormalizedHymn> normalizedFictitious() {
-        return new AdoniasV3Reader().read(Paths.get("src", "test", "resources", "importer", "hinos-ficticios.json"))
+        return List.of(
+                new SourceHymn(2, "Canto sem coro", List.of(verse("Fim do canto sem coro. J.Ab.")), List.of()),
+                new SourceHymn(3, "Dois coros",
+                        List.of(verse("um"), chorus("primeiro"), verse("dois"), chorus("segundo")), List.of()))
                 .stream()
                 .map(HymnNormalizer::normalize)
-                .filter(NormalizedHymn.class::isInstance)
                 .map(NormalizedHymn.class::cast)
                 .toList();
     }
@@ -35,7 +46,7 @@ class ImportReportWriterTests {
     @Test
     void secoesNaOrdemDoPlano() {
         String md = ImportReportWriter.render(fullReport());
-        List<String> headings = List.of("## Resumo", "## Ignorados", "## Atualizados", "## Títulos duvidosos",
+        List<String> headings = List.of("## Resumo", "## Ignorados", "## Atualizados",
                 "## Autoria removida", "## Estrutura ajustada", "## Limpeza aplicada", "## Linhas suspeitas");
         int previous = -1;
         for (String heading : headings) {
@@ -58,9 +69,8 @@ class ImportReportWriterTests {
         String md = ImportReportWriter.render(fullReport());
         assertThat(md).contains("- Hino 7").contains("título: \"A\" -> \"B\"");
         assertThat(md).contains("- 0: número inválido: 0");
-        assertThat(md).contains("### Coladas no fim da letra").contains("Hino 2: Fim do canto sem coro. J.Ab. =>");
-        assertThat(md).contains("- 3: E C1 E C1 E C2 E C2");
-        assertThat(md).contains("- 6: Linha solta do coro");
+        assertThat(md).contains("### Coladas no fim da letra").contains("Hino 2: J.Ab.");
+        assertThat(md).contains("- 3: E C1 E C2");
     }
 
     @Test

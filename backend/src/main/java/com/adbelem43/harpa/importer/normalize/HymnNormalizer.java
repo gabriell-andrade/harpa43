@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-/** Orquestra as funções puras para um hino: limpeza, autoria, ajuste, título, validação, suspeitos, expansão. */
+/** Orquestra as funções puras para um hino: limpeza, estrofe embutida, autoria, validação, suspeitos, expansão. */
 public final class HymnNormalizer {
 
     private HymnNormalizer() {
@@ -30,27 +30,26 @@ public final class HymnNormalizer {
             cleaned.add(group.withLines(result.lines()));
         }
 
-        // 2. autoria
-        var authorship = AuthorshipExtractor.extract(cleaned);
-        String removedAuthor = authorship.author().orElse(null);
-        if (authorship.kind() != AuthorshipKind.NONE) {
-            String detail = removedAuthor;
-            if (authorship.kind() == AuthorshipKind.GLUED) {
-                detail = lastLine(cleaned) + " => " + lastLine(authorship.groups());
-            }
-            notes.add(new Note("AUTORIA_" + authorship.kind(), detail));
+        // 2. estrofe que a fonte pôs dentro de outro bloco
+        var recovery = EmbeddedVerseRecovery.recover(cleaned);
+        recovery.recovered().forEach(n -> notes.add(new Note("ESTROFE_RECUPERADA", String.valueOf(n))));
+        if (recovery.irregularNumbering()) {
+            notes.add(new Note("FALHA_NUMERACAO", "estrofes fora da sequência 1..n"));
         }
 
-        // 3. ajuste de grupos (coro com continuação sem número)
-        var merged = GroupMerger.merge(authorship.groups());
-        notes.addAll(merged.notes());
-        List<SourceGroup> groups = merged.groups();
+        // 3. autoria
+        var authorship = AuthorshipExtractor.extract(recovery.groups());
+        String removedAuthor = authorship.author().orElse(null);
+        if (authorship.kind() != AuthorshipKind.NONE) {
+            notes.add(new Note("AUTORIA_" + authorship.kind(), removedAuthor));
+        }
+        List<SourceGroup> groups = authorship.groups();
 
-        // 4. título
-        var title = TitleFormatter.format(source.title());
+        // 4. título: como vem na fonte (o leitor já tirou o número)
+        String title = source.title() == null ? "" : source.title().strip();
 
         // 5. validação
-        Optional<String> rejection = HymnValidator.validate(source.number(), title.title(), groups,
+        Optional<String> rejection = HymnValidator.validate(source.number(), title, groups,
                 source.problems());
         if (rejection.isPresent()) {
             return new Rejection(source.number(), rejection.get());
@@ -58,13 +57,7 @@ public final class HymnNormalizer {
 
         // 6. suspeitos (antes da expansão) e 7. expansão
         List<Suspect> suspects = SuspectDetector.detect(source.number(), groups);
-        Hymn hymn = new Hymn(source.number(), title.title(), ChorusExpander.expand(groups));
-        return new NormalizedHymn(hymn, source.title(), title.doubts(), authorship.kind(), removedAuthor,
-                notes, suspects);
-    }
-
-    private static String lastLine(List<SourceGroup> groups) {
-        List<String> lines = groups.get(groups.size() - 1).lines();
-        return lines.get(lines.size() - 1);
+        Hymn hymn = new Hymn(source.number(), title, ChorusExpander.expand(groups));
+        return new NormalizedHymn(hymn, authorship.kind(), removedAuthor, notes, suspects);
     }
 }

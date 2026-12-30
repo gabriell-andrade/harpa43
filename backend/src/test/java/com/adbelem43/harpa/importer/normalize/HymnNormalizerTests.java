@@ -27,14 +27,14 @@ class HymnNormalizerTests {
 
     @Test
     void formaDoHino7ComAutoriaTituloELimpeza() {
-        var result = HymnNormalizer.normalize(hymn(7, "CANTO NOVO, SIM!",
+        var result = HymnNormalizer.normalize(hymn(7, " Canto Novo, SIM! ",
                 v(1, "linha a1<br>linha a2", "", "linha a3", "linha a4"),
                 c("coro 1", "coro 2"),
                 v(2, "linha b1", "linha b2"),
                 v(3, "linha c1", "linha c2"),
                 v(4, "linha d1", "linha d2 \"'", "A.B.C.")));
         var n = (NormalizedHymn) result;
-        assertThat(n.hymn().title()).isEqualTo("Canto Novo, Sim!");
+        assertThat(n.hymn().title()).isEqualTo("Canto Novo, SIM!");
         assertThat(n.hymn().blocks()).hasSize(8);
         assertThat(n.hymn().blocks().get(0).lines()).containsExactly("linha a1", "linha a2", "linha a3", "linha a4");
         assertThat(n.hymn().blocks().get(6).lines()).containsExactly("linha d1", "linha d2");
@@ -42,26 +42,33 @@ class HymnNormalizerTests {
         assertThat(n.authorshipKind()).isEqualTo(AuthorshipKind.OWN_LINE);
         assertThat(n.author()).isEqualTo("A.B.C.");
         assertThat(n.notes()).extracting(Note::type).contains("BR", "ASPAS_SOLTAS", "AUTORIA_OWN_LINE");
-        assertThat(n.originalTitle()).isEqualTo("CANTO NOVO, SIM!");
     }
 
     @Test
-    void autoriaColadaGeraNotaComAntesEDepois() {
-        var n = (NormalizedHymn) HymnNormalizer.normalize(hymn(13, "SEM CORO", v(1, "linha um", "fim do hino. J.Ab.")));
+    void autoriaColadaGeraNotaSoComOTextoRemovido() {
+        var n = (NormalizedHymn) HymnNormalizer.normalize(hymn(13, "Sem coro", v(1, "linha um", "fim do hino. J.Ab.")));
         assertThat(n.authorshipKind()).isEqualTo(AuthorshipKind.GLUED);
         assertThat(n.hymn().blocks()).hasSize(1);
-        assertThat(n.notes()).anySatisfy(note -> {
-            assertThat(note.type()).isEqualTo("AUTORIA_GLUED");
-            assertThat(note.detail()).isEqualTo("fim do hino. J.Ab. => fim do hino.");
-        });
+        assertThat(n.notes()).contains(new Note("AUTORIA_GLUED", "J.Ab."));
     }
 
     @Test
-    void fusaoDeCoroAparecemNasNotas() {
-        var n = (NormalizedHymn) HymnNormalizer.normalize(hymn(50, "TITULO",
-                v(1, "a1"), c("c1"), v(null, "solta"), c("c2"), v(2, "b1")));
-        assertThat(n.notes()).extracting(Note::type).contains("FUSAO_CORO");
-        assertThat(n.hymn().blocks().get(1).lines()).containsExactly("c1", "solta", "c2");
+    void estrofeEmbutidaNoCoroViraEstrofeERepeteOCoro() {
+        var n = (NormalizedHymn) HymnNormalizer.normalize(hymn(9, "Embutido",
+                v(1, "um"), c("coro<br>2 dois"), v(3, "tres")));
+
+        assertThat(n.hymn().blocks()).extracting(b -> b.lines().get(0))
+                .containsExactly("um", "coro", "dois", "coro", "tres", "coro");
+        assertThat(n.notes()).contains(new Note("ESTROFE_RECUPERADA", "2"));
+        assertThat(n.notes()).extracting(Note::type).doesNotContain("FALHA_NUMERACAO");
+    }
+
+    @Test
+    void numeracaoFalhaSemRecuperacaoImportaENota() {
+        var n = (NormalizedHymn) HymnNormalizer.normalize(hymn(9, "Falho", v(1, "um"), v(3, "tres")));
+
+        assertThat(n.hymn().blocks()).hasSize(2);
+        assertThat(n.notes()).extracting(Note::type).contains("FALHA_NUMERACAO");
     }
 
     @Test
@@ -72,10 +79,9 @@ class HymnNormalizerTests {
     }
 
     @Test
-    void suspeitosEDuvidasDeTituloVoltam() {
-        var n = (NormalizedHymn) HymnNormalizer.normalize(hymn(9, "GUIA-ME", v(1, "louvai p ra Deus")));
+    void suspeitosVoltam() {
+        var n = (NormalizedHymn) HymnNormalizer.normalize(hymn(9, "Guia", v(1, "louvai p ra Deus")));
         assertThat(n.suspects()).extracting(Suspect::rule).containsExactly(SuspectRule.LETRA_SOLTA);
-        assertThat(n.titleDoubts()).contains("tem hífen");
     }
 
     @Test

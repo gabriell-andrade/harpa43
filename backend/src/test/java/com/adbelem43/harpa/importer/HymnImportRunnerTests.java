@@ -9,7 +9,6 @@ import static org.mockito.Mockito.when;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.time.OffsetDateTime;
 
 import org.junit.jupiter.api.Test;
@@ -32,14 +31,13 @@ import com.adbelem43.harpa.importer.source.SourceReadException;
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 class HymnImportRunnerTests {
 
-	private static final Path FICTITIOUS = Paths.get("src", "test", "resources", "importer", "hinos-ficticios.json")
-			.toAbsolutePath();
 	private static Path reportFile;
 
 	@DynamicPropertySource
 	static void properties(DynamicPropertyRegistry registry) throws IOException {
 		reportFile = Files.createTempDirectory("harpa-import-test").resolve("sub").resolve("relatorio.md");
-		registry.add("harpa.import.file", FICTITIOUS::toString);
+		Path source = FictitiousSource.complete().write(Files.createTempFile("harpa-fonte", ".json"));
+		registry.add("harpa.import.file", source::toString);
 		registry.add("harpa.import.report", reportFile::toString);
 	}
 

@@ -10,7 +10,7 @@ import java.util.regex.Pattern;
 
 /**
  * Remove a autoria (iniciais do autor) do fim do hino. Só olha a última linha do último grupo
- * (e a anterior, no caso "E.J. e" + "F.S."). Linhas com cara de autoria fora do fim não são tocadas.
+ * (e a anterior, no caso "E.J. e" + "F.S."), e iniciais coladas no fim da penúltima (DT-05). Linhas com cara de autoria fora do fim não são tocadas.
  */
 public final class AuthorshipExtractor {
 
@@ -63,6 +63,16 @@ public final class AuthorshipExtractor {
             return build(groups, lastIndex, lines, glued.group(2).trim(), AuthorshipKind.GLUED);
         }
 
+        // DT-05: iniciais coladas na penúltima linha; pede duas iniciais ou mais, para não cortar letra
+        int penultimate = lines.size() - 2;
+        if (penultimate >= 0) {
+            Matcher earlier = GLUED.matcher(lines.get(penultimate));
+            if (earlier.matches() && countDottedInitials(earlier.group(2)) >= 2 && isRealInitials(earlier.group(2))) {
+                lines.set(penultimate, earlier.group(1).trim());
+                return build(groups, lastIndex, lines, earlier.group(2).trim(), AuthorshipKind.GLUED);
+            }
+        }
+
         return new AuthorshipResult(groups, Optional.empty(), AuthorshipKind.NONE);
     }
 
@@ -92,6 +102,15 @@ public final class AuthorshipExtractor {
         return DOTTED_INITIAL.matcher(text).find();
     }
 
+    private static int countDottedInitials(String text) {
+        Matcher m = DOTTED_INITIAL.matcher(text);
+        int count = 0;
+        while (m.find()) {
+            count++;
+        }
+        return count;
+    }
+
     /**
      * Descarta palavras comuns que parecem iniciais: "Ó.", "Oh.", e uma única "inicial" com minúsculas
      * ("Sim.", "Paz."). Iniciais de verdade têm 2 ou mais letras maiúsculas com ponto, ou uma só letra.
@@ -101,11 +120,7 @@ public final class AuthorshipExtractor {
         if (t.equalsIgnoreCase("Ó") || t.equalsIgnoreCase("Oh")) {
             return false;
         }
-        Matcher m = DOTTED_INITIAL.matcher(text);
-        int count = 0;
-        while (m.find()) {
-            count++;
-        }
+        int count = countDottedInitials(text);
         if (count == 0) {
             return false;
         }

@@ -1,6 +1,6 @@
 package com.adbelem43.harpa.importer;
 
-import com.adbelem43.harpa.importer.source.AdoniasV3Reader;
+import com.adbelem43.harpa.importer.source.DanielLiberatoReader;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -57,7 +57,7 @@ public class HymnImportRunner implements ApplicationRunner {
             return EXIT_MISSING_PARAMETER;
         }
         try {
-            ImportReport report = service.importFile(Path.of(properties.file()), new AdoniasV3Reader());
+            ImportReport report = service.importFile(Path.of(properties.file()), new DanielLiberatoReader());
             Path reportPath = Path.of(properties.report());
             if (reportPath.toAbsolutePath().getParent() != null) {
                 Files.createDirectories(reportPath.toAbsolutePath().getParent());

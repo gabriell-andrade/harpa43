@@ -104,6 +104,22 @@ class AuthorshipExtractorTests {
     }
 
     @Test
+    void iniciaisColadasNaPenultimaLinhaDoUltimoGrupo() {
+        var r = run(verse(1, "Cantai a Deus"), verse(2, "Louvai ao Rei! A.B.C.", "Cantai sempre"));
+        assertThat(r.kind()).isEqualTo(AuthorshipKind.GLUED);
+        assertThat(r.author()).contains("A.B.C.");
+        assertThat(r.groups().get(1).lines()).containsExactly("Louvai ao Rei!", "Cantai sempre");
+    }
+
+    @Test
+    void penultimaComUmaSoInicialOuAntesDelaNaoMuda() {
+        assertThat(run(verse(1, "Raiou o dia. A.", "Cantai")).kind()).isEqualTo(AuthorshipKind.NONE);
+        assertThat(run(verse(1, "Louvai! A.B.", "Cantai", "Sempre")).kind()).isEqualTo(AuthorshipKind.NONE);
+        assertThat(run(verse(1, "Louvai! A.B."), verse(2, "Cantai", "Sempre")).kind())
+                .isEqualTo(AuthorshipKind.NONE);
+    }
+
+    @Test
     void autorDentroDaLetraNaoEhAutoria() {
         var r = run(verse(1, "O Autor da vida", "venceu a morte"));
         assertThat(r.kind()).isEqualTo(AuthorshipKind.NONE);

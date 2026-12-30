@@ -36,7 +36,6 @@ public final class ImportReportWriter {
         summary(sb, r);
         ignored(sb, r, 3);
         updated(sb, r);
-        doubtfulTitles(sb, r);
         authorship(sb, r);
         adjustedStructure(sb, r);
         cleaning(sb, r);
@@ -113,23 +112,6 @@ public final class ImportReportWriter {
         sb.append('\n');
     }
 
-    private static void doubtfulTitles(StringBuilder sb, ImportReport r) {
-        sb.append("## Títulos duvidosos\n\n");
-        boolean any = false;
-        for (NormalizedHymn n : r.normalized()) {
-            if (!n.titleDoubts().isEmpty()) {
-                any = true;
-                sb.append("- ").append(n.hymn().number()).append(": \"").append(n.originalTitle()).append("\" -> \"")
-                        .append(n.hymn().title()).append("\" (").append(String.join("; ", n.titleDoubts()))
-                        .append(")\n");
-            }
-        }
-        if (!any) {
-            sb.append(NONE);
-        }
-        sb.append('\n');
-    }
-
     private static void authorship(StringBuilder sb, ImportReport r) {
         sb.append("## Autoria removida\n\n");
         Map<AuthorshipKind, List<NormalizedHymn>> byKind = new EnumMap<>(AuthorshipKind.class);
@@ -179,19 +161,6 @@ public final class ImportReportWriter {
             if (sequence != null) {
                 any = true;
                 sb.append("- ").append(n.hymn().number()).append(": ").append(sequence).append('\n');
-            }
-        }
-        if (!any) {
-            sb.append(NONE);
-        }
-        sb.append("\n### Grupos sem número fundidos ao coro\n\n");
-        any = false;
-        for (NormalizedHymn n : r.normalized()) {
-            for (Note note : n.notes()) {
-                if (note.type().equals("FUSAO_CORO")) {
-                    any = true;
-                    sb.append("- ").append(n.hymn().number()).append(": ").append(note.detail()).append('\n');
-                }
             }
         }
         if (!any) {
