@@ -60,6 +60,23 @@ public final class FictitiousSource {
         return source;
     }
 
+    /** CSV da fonte anterior: 1 estrofe e nenhum coro por hino, salvo as linhas informadas ("n;estrofes;coros"). */
+    public static Path writeBaseline(Path file, String... rows) {
+        Map<String, String> lines = new LinkedHashMap<>();
+        for (int n = 1; n <= 640; n++) {
+            lines.put(String.valueOf(n), n + ";1;0");
+        }
+        for (String row : rows) {
+            lines.put(row.substring(0, row.indexOf(';')), row);
+        }
+        try {
+            Files.writeString(file, "numero;estrofes;coros\r\n" + String.join("\r\n", lines.values()) + "\r\n");
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        return file;
+    }
+
     public Path write(Path file) {
         try {
             Files.writeString(file, JsonMapper.builder().build().writeValueAsString(hymns));

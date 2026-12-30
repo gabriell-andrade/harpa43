@@ -11,8 +11,12 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
+import java.io.IOException;
+import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
+import java.time.format.DateTimeFormatter;
 
 /**
  * Roda a importação e encerra o processo. Só existe com o perfil {@code import}.
@@ -28,6 +32,8 @@ public class HymnImportRunner implements ApplicationRunner {
     public static final int EXIT_MISSING_PARAMETER = 2;
 
     private static final Logger log = LoggerFactory.getLogger(HymnImportRunner.class);
+
+    private static final DateTimeFormatter COPY_STAMP = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");
 
     private final HymnImportService service;
     private final ImportProperties properties;
@@ -56,13 +62,16 @@ public class HymnImportRunner implements ApplicationRunner {
             System.err.println("Parâmetro obrigatório ausente: --harpa.import.report=<caminho do relatório .md>");
             return EXIT_MISSING_PARAMETER;
         }
+        if (isBlank(properties.baseline())) {
+            System.err.println("Parâmetro obrigatório ausente: --harpa.import.baseline=<caminho do CSV>");
+            return EXIT_MISSING_PARAMETER;
+        }
+        ImportReport report = null;
         try {
-            ImportReport report = service.importFile(Path.of(properties.file()), new DanielLiberatoReader());
-            Path reportPath = Path.of(properties.report());
-            if (reportPath.toAbsolutePath().getParent() != null) {
-                Files.createDirectories(reportPath.toAbsolutePath().getParent());
-            }
-            Files.writeString(reportPath, ImportReportWriter.render(report));
+            report = service.importFile(Path.of(properties.file()), new DanielLiberatoReader(),
+                    Path.of(properties.baseline()));
+            Path reportPath = Path.of(properties.report()).toAbsolutePath();
+            writeReport(report, reportPath);
 
             System.out.println(ImportReportWriter.summary(report));
             if (report.success()) {
@@ -73,9 +82,35 @@ public class HymnImportRunner implements ApplicationRunner {
             System.err.println("Relatório: " + reportPath);
             return EXIT_FAILURE;
         } catch (Exception e) {
-            log.error("Falha inesperada na importação", e);
-            System.err.println("Importação falhou: " + e.getMessage() + " (veja o log para detalhes)");
+            // só a classe: a mensagem de uma falha inesperada pode trazer conteúdo dos hinos (DT-09)
+            log.error("Falha inesperada na importação ({})", e.getClass().getName());
+            boolean saved = report != null && report.success();
+            System.err.println((saved ? "Os hinos foram gravados, mas o relatório não pôde ser escrito"
+                    : "Importação falhou") + " (" + e.getClass().getSimpleName() + ")");
             return EXIT_FAILURE;
+        }
+    }
+
+    /** Grava o relatório e, se o banco mudou, uma cópia datada que nunca sobrescreve outra. */
+    private void writeReport(ImportReport report, Path reportPath) throws IOException {
+        String content = ImportReportWriter.render(report);
+        Files.createDirectories(reportPath.getParent());
+        Files.writeString(reportPath, content);
+        if (report.changedDatabase()) {
+            writeDatedCopy(content, reportPath.resolveSibling("importacao"), report);
+        }
+    }
+
+    static Path writeDatedCopy(String content, Path directory, ImportReport report) throws IOException {
+        Files.createDirectories(directory);
+        String base = "importacao-hinos-" + report.generatedAt().format(COPY_STAMP);
+        for (int attempt = 1; ; attempt++) {
+            Path copy = directory.resolve(base + (attempt == 1 ? "" : "-" + attempt) + ".md");
+            try {
+                return Files.writeString(copy, content, StandardOpenOption.CREATE_NEW);
+            } catch (FileAlreadyExistsException e) {
+                log.debug("Cópia já existe, tentando o próximo nome: {}", copy);
+            }
         }
     }
 

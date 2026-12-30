@@ -16,19 +16,21 @@ public record ImportReport(
         int read,
         int valid,
         List<Integer> created,
-        List<UpdatedHymn> updated,
+        List<Integer> updated,
         int unchanged,
         List<IgnoredHymn> ignored,
-        List<Integer> missingFromSource,
-        List<Integer> keptOutsideSource,
+        List<IgnoredHymn> removed,
+        List<StructureComparison.Change> structureChanges,
         long totalHymns,
         long totalBlocks,
         List<NormalizedHymn> normalized) {
 
-    public record UpdatedHymn(int number, List<String> differences) {
+    /** Hino ignorado na leitura ou removido do banco: só o número e o motivo. */
+    public record IgnoredHymn(Integer number, String reason) {
     }
 
-    public record IgnoredHymn(Integer number, String reason) {
+    public boolean changedDatabase() {
+        return success && !(created.isEmpty() && updated.isEmpty() && removed.isEmpty());
     }
 
     public static ImportReport failure(OffsetDateTime at, String file, long size, String sha256, String reason,

@@ -61,6 +61,13 @@ class SuspectDetectorTests {
     }
 
     @Test
+    void sinaisIsoladosEParenteses() {
+        assertThat(rules("louvai ~ ao Rei")).containsExactly(SuspectRule.CARACTERE_ESTRANHO);
+        assertThat(rules("louvai & cantai")).containsExactly(SuspectRule.CARACTERE_ESTRANHO);
+        assertThat(rules("louvai ao Rei (bis)")).containsExactly(SuspectRule.CARACTERE_ESTRANHO);
+    }
+
+    @Test
     void possivelAutoriaForaDoFim() {
         assertThat(rules("A.B.C.", "louvai ao Rei")).containsExactly(SuspectRule.POSSIVEL_AUTORIA);
     }
@@ -87,7 +94,6 @@ class SuspectDetectorTests {
         assertThat(s.groupIndex()).isEqualTo(1);
         assertThat(s.lineIndex()).isEqualTo(1);
         assertThat(s.kind()).isEqualTo(SourceGroupKind.CHORUS);
-        assertThat(s.line()).isEqualTo("p ra Deus");
     }
 
     private static String[] block(int n) {

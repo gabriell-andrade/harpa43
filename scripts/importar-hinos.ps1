@@ -1,5 +1,8 @@
 # Importa os hinos do arquivo JSON para o banco (perfil "import" do backend). Sem rede. ASCII only.
-param([string]$Arquivo = 'data\hinos-v3.json')
+param(
+    [string]$Arquivo = 'data\harpa_crista_640_hinos.json',
+    [string]$Anterior = 'data\estrutura-fonte-anterior.csv'
+)
 $ErrorActionPreference = 'Continue'
 $Root = Split-Path -Parent $PSScriptRoot
 . (Join-Path $PSScriptRoot 'common.ps1')
@@ -11,15 +14,20 @@ Set-Location $Root
 
 function Fail([string]$Msg) { Write-Host $Msg -ForegroundColor Red; exit 1 }
 
-# 1. Arquivo
-$file = if ([System.IO.Path]::IsPathRooted($Arquivo)) { $Arquivo } else { Join-Path $Root $Arquivo }
-if (-not (Test-Path -LiteralPath $file -PathType Leaf)) {
-    if ($Arquivo -eq 'data\hinos-v3.json') {
-        Fail "Arquivo data\hinos-v3.json nao encontrado. Ele faz parte do repositorio: restaure com 'git checkout -- data/hinos-v3.json'."
+# 1. Arquivos (fonte e estrutura da fonte anterior)
+function Resolve-DataFile([string]$Path, [string]$Default) {
+    $full = if ([System.IO.Path]::IsPathRooted($Path)) { $Path } else { Join-Path $Root $Path }
+    if (-not (Test-Path -LiteralPath $full -PathType Leaf)) {
+        if ($Path -eq $Default) {
+            $gitPath = $Default.Replace('\', '/')
+            Fail "Arquivo $Default nao encontrado. Ele faz parte do repositorio: restaure com 'git checkout -- $gitPath'."
+        }
+        Fail "Arquivo nao encontrado: $Path"
     }
-    Fail "Arquivo nao encontrado: $Arquivo"
+    return (Resolve-Path -LiteralPath $full).Path
 }
-$file = (Resolve-Path -LiteralPath $file).Path
+$file = Resolve-DataFile $Arquivo 'data\harpa_crista_640_hinos.json'
+$baseline = Resolve-DataFile $Anterior 'data\estrutura-fonte-anterior.csv'
 
 # 2. Docker e banco
 docker info *> $null
@@ -60,13 +68,13 @@ if (Test-Path $report) { Remove-Item $report -Force }
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 Write-Host 'Importando...'
 & $java '-Dfile.encoding=UTF-8' '-Dstdout.encoding=UTF-8' -jar $jar.FullName `
-    '--spring.profiles.active=import' "--harpa.import.file=$file" "--harpa.import.report=$report" "--logging.file.name=$ilog" '--logging.threshold.console=OFF'
+    '--spring.profiles.active=import' "--harpa.import.file=$file" "--harpa.import.report=$report" "--harpa.import.baseline=$baseline" "--logging.file.name=$ilog" '--logging.threshold.console=OFF'
 $jc = $LASTEXITCODE
 
 # 6. Resultado
 if ($jc -eq 0) { exit 0 }
 if (-not (Test-Path $report)) {
+    # O log nao e repetido no terminal: mensagens de erro podem trazer trechos dos hinos.
     Write-Host "Falha ao iniciar o importador. Veja .dev\importar-hinos.log" -ForegroundColor Red
-    if (Test-Path $ilog) { Select-String -Path $ilog -Pattern 'ERROR|Caused by' | Select-Object -Last 8 | ForEach-Object { $_.Line } }
 }
 exit $jc

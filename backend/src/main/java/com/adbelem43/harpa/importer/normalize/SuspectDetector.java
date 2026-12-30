@@ -17,7 +17,7 @@ public final class SuspectDetector {
     private static final Pattern LEADING_PUNCTUATION = Pattern.compile("^[,.;:!?)]");
     private static final Pattern BANG_IN_WORD = Pattern.compile("\\p{L}!\\p{L}");
     private static final Pattern GLUED_WORD = Pattern.compile("\\p{Ll}\\p{Lu}");
-    private static final Pattern STRANGE_CHAR = Pattern.compile("[\\p{N}\\\\<>_*#|\\uFFFD]");
+    private static final Pattern STRANGE_CHAR = Pattern.compile("[\\p{N}\\\\<>_*#|~&()\\uFFFD]");
 
     private SuspectDetector() {
     }
@@ -28,10 +28,10 @@ public final class SuspectDetector {
             SourceGroup group = groups.get(g);
             List<String> lines = group.lines();
             if (group.kind() == SourceGroupKind.VERSE && group.label() == null && !lines.isEmpty()) {
-                out.add(new Suspect(number, g, group.kind(), 0, SuspectRule.ESTROFE_SEM_NUMERO, lines.get(0)));
+                out.add(new Suspect(number, g, group.kind(), 0, SuspectRule.ESTROFE_SEM_NUMERO));
             }
             if (lines.size() > MAX_BLOCK_LINES) {
-                out.add(new Suspect(number, g, group.kind(), 0, SuspectRule.BLOCO_LONGO, lines.get(0)));
+                out.add(new Suspect(number, g, group.kind(), 0, SuspectRule.BLOCO_LONGO));
             }
             checkQuotes(number, g, group, out);
             for (int l = 0; l < lines.size(); l++) {
@@ -42,14 +42,12 @@ public final class SuspectDetector {
     }
 
     private static void checkLine(int number, int g, SourceGroupKind kind, int l, String line, List<Suspect> out) {
-        add(out, LONE_CONSONANT.matcher(line).find(), number, g, kind, l, SuspectRule.LETRA_SOLTA, line);
-        add(out, LEADING_PUNCTUATION.matcher(line).find(), number, g, kind, l,
-                SuspectRule.PONTUACAO_NO_INICIO, line);
-        add(out, BANG_IN_WORD.matcher(line).find(), number, g, kind, l, SuspectRule.EXCLAMACAO_NA_PALAVRA, line);
-        add(out, GLUED_WORD.matcher(line).find(), number, g, kind, l, SuspectRule.PALAVRA_COLADA, line);
-        add(out, STRANGE_CHAR.matcher(line).find(), number, g, kind, l, SuspectRule.CARACTERE_ESTRANHO, line);
-        add(out, AuthorshipExtractor.looksLikeAuthorship(line), number, g, kind, l,
-                SuspectRule.POSSIVEL_AUTORIA, line);
+        add(out, LONE_CONSONANT.matcher(line).find(), number, g, kind, l, SuspectRule.LETRA_SOLTA);
+        add(out, LEADING_PUNCTUATION.matcher(line).find(), number, g, kind, l, SuspectRule.PONTUACAO_NO_INICIO);
+        add(out, BANG_IN_WORD.matcher(line).find(), number, g, kind, l, SuspectRule.EXCLAMACAO_NA_PALAVRA);
+        add(out, GLUED_WORD.matcher(line).find(), number, g, kind, l, SuspectRule.PALAVRA_COLADA);
+        add(out, STRANGE_CHAR.matcher(line).find(), number, g, kind, l, SuspectRule.CARACTERE_ESTRANHO);
+        add(out, AuthorshipExtractor.looksLikeAuthorship(line), number, g, kind, l, SuspectRule.POSSIVEL_AUTORIA);
     }
 
     private static void checkQuotes(int number, int g, SourceGroup group, List<Suspect> out) {
@@ -71,15 +69,14 @@ public final class SuspectDetector {
             closing += c;
         }
         if (straight % 2 != 0 || opening != closing) {
-            out.add(new Suspect(number, g, group.kind(), firstQuoteLine, SuspectRule.ASPAS_DESBALANCEADAS,
-                    lines.get(firstQuoteLine)));
+            out.add(new Suspect(number, g, group.kind(), firstQuoteLine, SuspectRule.ASPAS_DESBALANCEADAS));
         }
     }
 
     private static void add(List<Suspect> out, boolean condition, int number, int g, SourceGroupKind kind, int l,
-                            SuspectRule rule, String line) {
+                            SuspectRule rule) {
         if (condition) {
-            out.add(new Suspect(number, g, kind, l, rule, line));
+            out.add(new Suspect(number, g, kind, l, rule));
         }
     }
 }

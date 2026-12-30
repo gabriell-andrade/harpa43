@@ -1,6 +1,8 @@
 package com.adbelem43.harpa.repository;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -49,8 +51,22 @@ public class HymnWriteRepository {
 		}
 	}
 
-	public List<Integer> findAllNumbers() {
-		return jdbcClient.sql("select number from hymn order by number").query(Integer.class).list();
+	/**
+	 * Remove os hinos cujo número não está na lista (os blocos saem junto) e devolve os números removidos.
+	 * A lista vazia é recusada, para nunca apagar o hinário inteiro.
+	 */
+	public List<Integer> deleteAllExcept(Collection<Integer> numbers) {
+		if (numbers.isEmpty()) {
+		    throw new IllegalArgumentException("lista de hinos a manter vazia");
+		}
+		String keep = numbers.stream().map(String::valueOf).collect(Collectors.joining(",", "{", "}"));
+		return jdbcClient.sql("delete from hymn where not (number = any(cast(:keep as integer[]))) returning number")
+				.param("keep", keep)
+				.query(Integer.class)
+				.list()
+				.stream()
+				.sorted()
+				.toList();
 	}
 
 	public long countHymns() {

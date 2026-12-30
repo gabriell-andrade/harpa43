@@ -1,7 +1,6 @@
 package com.adbelem43.harpa.importer;
 
 import com.adbelem43.harpa.importer.ImportReport.IgnoredHymn;
-import com.adbelem43.harpa.importer.ImportReport.UpdatedHymn;
 import com.adbelem43.harpa.importer.normalize.HymnNormalizer;
 import com.adbelem43.harpa.importer.normalize.NormalizedHymn;
 import com.adbelem43.harpa.importer.normalize.Rejection;
@@ -9,7 +8,6 @@ import com.adbelem43.harpa.importer.source.HymnSourceReader;
 import com.adbelem43.harpa.importer.source.SourceHymn;
 import com.adbelem43.harpa.importer.source.SourceReadException;
 import com.adbelem43.harpa.model.Hymn;
-import com.adbelem43.harpa.model.HymnBlock;
 import com.adbelem43.harpa.repository.HymnRepository;
 import com.adbelem43.harpa.repository.HymnWriteRepository;
 
@@ -24,25 +22,28 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.sql.SQLException;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import java.util.Set;
 import java.util.TreeSet;
 
 /**
  * Importa hinos de uma fonte: lê e normaliza tudo antes de abrir a transação (DT-03); grava só hinos novos ou
- * alterados, tudo em uma única transação (DT-05). Falhas esperadas voltam como relatório com {@code success=false}.
+ * alterados e remove os que não foram importados, tudo em uma única transação (DT-05 da 004, DT-02 da 007).
+ * Falhas esperadas voltam como relatório com {@code success=false}. Nem o log nem o relatório levam o conteúdo dos
+ * hinos (DT-09).
  */
 @Service
 public class HymnImportService {
 
     private static final Logger log = LoggerFactory.getLogger(HymnImportService.class);
-    private static final int FIRST_NUMBER = 1;
-    private static final int LAST_NUMBER = 640;
 
     private final HymnRepository hymnRepository;
     private final HymnWriteRepository writeRepository;
@@ -55,7 +56,7 @@ public class HymnImportService {
         this.transactionTemplate = new TransactionTemplate(transactionManager);
     }
 
-    public ImportReport importFile(Path file, HymnSourceReader reader) {
+    public ImportReport importFile(Path file, HymnSourceReader reader, Path baselineFile) {
         OffsetDateTime now = OffsetDateTime.now();
         String fileName = String.valueOf(file);
         long size = 0;
@@ -72,8 +73,10 @@ public class HymnImportService {
         }
 
         List<SourceHymn> sourceHymns;
+        Map<Integer, Structure> baseline;
         try {
             sourceHymns = reader.read(file);
+            baseline = StructureBaseline.read(baselineFile);
         } catch (SourceReadException e) {
             log.error("Falha ao ler a fonte", e);
             return ImportReport.failure(now, fileName, size, sha256, e.getMessage(), 0, List.of());
@@ -93,22 +96,30 @@ public class HymnImportService {
             }
         }
 
+        if (valid.isEmpty()) {
+            return ImportReport.failure(now, fileName, size, sha256, "nenhum hino válido no arquivo",
+                    sourceHymns.size(), ignored);
+        }
+
         try {
             final long fileSize = size;
             final String fileHash = sha256;
             return transactionTemplate.execute(status ->
-                    persist(now, fileName, fileSize, fileHash, sourceHymns.size(), valid, ignored));
+                    persist(now, fileName, fileSize, fileHash, sourceHymns.size(), valid, ignored, baseline));
         } catch (RuntimeException e) {
-            log.error("Falha ao gravar; nada foi gravado", e);
-            String reason = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
-            return ImportReport.failure(now, fileName, size, sha256, reason, sourceHymns.size(), ignored);
+            // só a classe e o SQLState: o detalhe do banco pode trazer o conteúdo da linha
+            String sqlState = sqlState(e);
+            log.error("Falha ao gravar; nada foi gravado ({}, SQLState {})", e.getClass().getName(), sqlState);
+            return ImportReport.failure(now, fileName, size, sha256,
+                    "erro ao gravar no banco de dados (SQLState " + sqlState + ")", sourceHymns.size(), ignored);
         }
     }
 
     private ImportReport persist(OffsetDateTime now, String fileName, long size, String sha256, int read,
-                                 List<NormalizedHymn> valid, List<IgnoredHymn> ignored) {
+                                 List<NormalizedHymn> valid, List<IgnoredHymn> ignored,
+                                 Map<Integer, Structure> baseline) {
         List<Integer> created = new ArrayList<>();
-        List<UpdatedHymn> updated = new ArrayList<>();
+        List<Integer> updated = new ArrayList<>();
         int unchanged = 0;
         Set<Integer> importedNumbers = new TreeSet<>();
 
@@ -122,58 +133,30 @@ public class HymnImportService {
             } else if (current.get().equals(hymn)) {
                 unchanged++;
             } else {
-                updated.add(new UpdatedHymn(hymn.number(), describeDifferences(current.get(), hymn)));
                 writeRepository.save(hymn);
+                updated.add(hymn.number());
             }
         }
 
-        List<Integer> missing = new ArrayList<>();
-        for (int n = FIRST_NUMBER; n <= LAST_NUMBER; n++) {
-            if (!importedNumbers.contains(n)) {
-                missing.add(n);
-            }
-        }
-        List<Integer> kept = writeRepository.findAllNumbers().stream()
-                .filter(n -> !importedNumbers.contains(n))
+        Map<Integer, String> reasons = ignored.stream()
+                .filter(i -> i.number() != null)
+                .collect(Collectors.toMap(IgnoredHymn::number, IgnoredHymn::reason, (first, second) -> first));
+        List<IgnoredHymn> removed = writeRepository.deleteAllExcept(importedNumbers).stream()
+                .map(n -> new IgnoredHymn(n, reasons.getOrDefault(n, "não está na fonte")))
                 .toList();
 
+        List<Hymn> imported = valid.stream().map(NormalizedHymn::hymn).toList();
         return new ImportReport(now, fileName, size, sha256, true, null, read, valid.size(), created, updated,
-                unchanged, ignored, missing, kept, writeRepository.countHymns(), writeRepository.countBlocks(),
-                valid);
+                unchanged, ignored, removed, StructureComparison.compare(baseline, imported),
+                writeRepository.countHymns(), writeRepository.countBlocks(), valid);
     }
 
-    static List<String> describeDifferences(Hymn before, Hymn after) {
-        List<String> diffs = new ArrayList<>();
-        if (!before.title().equals(after.title())) {
-            diffs.add("título: \"" + before.title() + "\" -> \"" + after.title() + "\"");
-        }
-        String shapeBefore = shape(before);
-        String shapeAfter = shape(after);
-        if (!shapeBefore.equals(shapeAfter)) {
-            diffs.add("blocos: " + before.blocks().size() + " (" + shapeBefore + ") -> " + after.blocks().size()
-                    + " (" + shapeAfter + ")");
-        }
-        int common = Math.min(before.blocks().size(), after.blocks().size());
-        for (int i = 0; i < common; i++) {
-            HymnBlock b = before.blocks().get(i);
-            HymnBlock a = after.blocks().get(i);
-            if (b.type() == a.type() && !b.lines().equals(a.lines())) {
-                diffs.add("bloco " + (i + 1) + ": \"" + String.join(" / ", b.lines()) + "\" -> \""
-                        + String.join(" / ", a.lines()) + "\"");
+    private static String sqlState(Throwable error) {
+        for (Throwable cause = error; cause != null; cause = cause.getCause()) {
+            if (cause instanceof SQLException sql && sql.getSQLState() != null) {
+                return sql.getSQLState();
             }
         }
-        return diffs;
-    }
-
-    /** Ex.: "V4 C4 V4 C4" (tipo + número de linhas de cada bloco). */
-    static String shape(Hymn hymn) {
-        StringBuilder sb = new StringBuilder();
-        for (HymnBlock block : hymn.blocks()) {
-            if (!sb.isEmpty()) {
-                sb.append(' ');
-            }
-            sb.append(block.type().name().charAt(0)).append(block.lines().size());
-        }
-        return sb.toString();
+        return "indisponível";
     }
 }

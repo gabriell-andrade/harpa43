@@ -1,6 +1,7 @@
 package com.adbelem43.harpa.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
 
@@ -81,15 +82,32 @@ class HymnWriteRepositoryTests {
 	}
 
 	@Test
-	void listsNumbersAndCounts() {
+	void countsHymnsAndBlocks() {
 		writeRepository.save(hymn(90014, "Segundo", verse("z")));
 		long hymnsWithFirst = writeRepository.countHymns();
 		long blocksWithFirst = writeRepository.countBlocks();
 
 		writeRepository.save(hymn(90013, "Contagem", verse("a"), chorus("c")));
 
-		assertThat(writeRepository.findAllNumbers()).contains(90013, 90014).isSorted();
 		assertThat(writeRepository.countHymns()).isEqualTo(hymnsWithFirst + 1);
 		assertThat(writeRepository.countBlocks()).isEqualTo(blocksWithFirst + 2);
+	}
+
+	@Test
+	void deletesHymnsOutsideTheListWithTheirBlocks() {
+		writeRepository.save(hymn(90020, "Fica", verse("a")));
+		writeRepository.save(hymn(90021, "Sai", verse("b"), chorus("c")));
+
+		assertThat(writeRepository.deleteAllExcept(List.of(90020))).containsExactly(90021);
+
+		assertThat(readRepository.findByNumber(90020)).isPresent();
+		assertThat(readRepository.findByNumber(90021)).isEmpty();
+		assertThat(writeRepository.countBlocks()).isEqualTo(1);
+	}
+
+	@Test
+	void refusesToDeleteEverything() {
+		assertThatThrownBy(() -> writeRepository.deleteAllExcept(List.of()))
+				.hasMessageContaining("vazia");
 	}
 }
