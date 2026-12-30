@@ -56,6 +56,9 @@ Projetar os 640 hinos com um texto bem escrito, sem o Gerente precisar revisar h
 ## Decisões do Gerente (2026-12-30)
 1. **Feature 006:** desfeita (commits revertidos) antes da execução da 007. A 007 parte do código sem a ferramenta de revisão.
 2. **Hinos com mais de um coro:** aceitar a fonte nova, com um coro só, e listar esses hinos (CA-06) para o Gerente conferir na tela.
+3. **Hino 403** (a fonte pôs a estrofe 2 dentro do coro): a importação separa a estrofe, sem mudar palavras.
+4. **Arquivo da fonte antiga:** sai do projeto; fica só no histórico do Git.
+5. **Banco novo:** começa sem hinos até rodar a importação (deixa de vir com os hinos 7 e 467).
 
 ## Dúvidas em aberto
 Nenhuma.
